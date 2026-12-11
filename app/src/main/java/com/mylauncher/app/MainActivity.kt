@@ -110,7 +110,7 @@ class MainActivity : Activity() {
             P.setB(this, "firstRunDone", true)
             showFirstRun()
         }
-        Updater.check(this, manual = false)
+        if (!P.sp(this).contains("gDoubleTap")) P.setS(this, "gDoubleTap", "hidden"); Updater.check(this, manual = false)
     }
 
     override fun onResume() {
@@ -395,7 +395,7 @@ class MainActivity : Activity() {
         if (!qinPage) buildWidgetArea()?.let { content.addView(it) }
         pageContainer = FrameLayout(this)
         pageContainer.isLongClickable = true
-        pageContainer.setOnLongClickListener { showEmptyMenu(); true }
+        pageContainer.setOnLongClickListener { Extras.longPressEmpty(this) { showEmptyMenu() }; true }
         pageContainer.setOnDragListener { _, event -> onRootDrag(event) }
         val pageView = if (qinPage) buildQinPage() else buildGridPage(gridIndex(currentPage))
         pageContainer.addView(pageView, FrameLayout.LayoutParams(
@@ -826,7 +826,7 @@ class MainActivity : Activity() {
         cell.setOnDragListener { _, event -> onCellDrag(event, loc) }
         if (item == null) {
             cell.isLongClickable = true
-            cell.setOnLongClickListener { showEmptyMenu(); true }
+            cell.setOnLongClickListener { Extras.longPressEmpty(this) { showEmptyMenu() }; true }
             return cell
         }
         cell.isFocusable = true
@@ -888,7 +888,7 @@ class MainActivity : Activity() {
             item.type == "folder" -> showFolder(item, loc)
             item.pkg == "special:drawer" -> openDrawer(false)
             item.pkg == "special:lock" -> lockScreen()
-            else -> Apps.launch(this, item)
+            else -> if (Extras.isDisguised(item) && P.s(this, "disguisedOpen") != "longpress") Extras.openDisguised(this, item) else Extras.checkAppLock(this, item.pkg) { Apps.launch(this, item) }
         }
     }
 
@@ -926,7 +926,7 @@ class MainActivity : Activity() {
         val holder = LinearLayout(this)
         holder.orientation = LinearLayout.VERTICAL
         val validIds = mutableListOf<Int>()
-        for (id in ids) {
+        val stackIds = if (P.b(this, "widgetStack") && ids.size > 1) listOf(ids[((P.i(this, "widgetStackIndex") % ids.size) + ids.size) % ids.size]) else ids; for (id in stackIds) {
             val info = manager.getAppWidgetInfo(id)
             if (info == null) {
                 try { widgetHost.deleteAppWidgetId(id) } catch (e: Exception) { /* ignore */ }
@@ -944,7 +944,7 @@ class MainActivity : Activity() {
             try {
                 hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
             } catch (e: Exception) { /* older widgets */ }
-            hostView.isLongClickable = true
+            val stackDownX = floatArrayOf(0f); hostView.setOnTouchListener { _, event -> if (event.actionMasked == MotionEvent.ACTION_DOWN) stackDownX[0] = event.rawX; if (event.actionMasked == MotionEvent.ACTION_UP && P.b(this, "widgetStack")) { val dx = event.rawX - stackDownX[0]; if (kotlin.math.abs(dx) > Ui.dp(this, 56)) { P.setI(this, "widgetStackIndex", P.i(this, "widgetStackIndex") + if (dx < 0) 1 else -1); rebuild(); true } else false } else false }; hostView.isLongClickable = true
             hostView.setOnLongClickListener { showWidgetMenu(id); true }
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, heightDp))
@@ -1081,7 +1081,7 @@ class MainActivity : Activity() {
         } catch (e: Exception) { /* ignore */ }
     }
 
-    private fun startItemDrag(view: View, item: Item, loc: Loc) {
+    private fun startItemDrag(view: View, item: Item, loc: Loc) { if (Extras.isDisguised(item) && P.s(this, "disguisedOpen") == "longpress") { Extras.openDisguised(this, item); return }
         vibrate()
         dragLoc = loc
         dragItem = item
@@ -1279,7 +1279,7 @@ class MainActivity : Activity() {
             // Tapping launches; the folder dialog closes first.
             cell.setOnClickListener {
                 folderDialog?.dismiss()
-                Apps.launch(this, app)
+                Extras.checkAppLock(this, app.pkg) { Apps.launch(this, app) }
             }
             cell.setOnLongClickListener {
                 folderDialog?.dismiss()
@@ -1438,7 +1438,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        options.add("Widgets" to { pickWidget() })
+        options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); options.add("Switch profile" to { Extras.switchProfile(this) { } })
         options.add("Wallpaper and background" to { showWallpaperMenu() })
         options.add("Layout presets" to { showPresetPicker() })
         options.add("Launcher settings" to { openSettings(null) })
@@ -1641,7 +1641,7 @@ class MainActivity : Activity() {
     private var lastTapY = 0f
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        scaleDetector?.onTouchEvent(event)
+        if (Extras.onHomeTouch(this, event)) return true; scaleDetector?.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.rawX; downY = event.rawY
@@ -1713,7 +1713,7 @@ class MainActivity : Activity() {
         }
     }
 
-    fun doGestureAction(action: String, gestureKey: String) {
+    fun doGestureAction(action: String, gestureKey: String) { if (Extras.handleGesture(this, action, gestureKey)) return
         when (action) {
             "none", "page" -> { }
             "drawer" -> openDrawer(false)
