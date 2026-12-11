@@ -38,7 +38,7 @@ data class AppInfo(
  */
 object Apps {
     private var cache: List<AppInfo>? = null
-    private val iconCache = LruCache<String, Bitmap>(240)
+    private val iconCache = LruCache<String, Bitmap>(120)
     private var iconPackMap: Map<String, String>? = null
     private var iconPackLoadedFor: String? = null
     var torchOn = false
@@ -59,7 +59,7 @@ object Apps {
             if (!seen.add("$pkg/$cls")) continue
             val label = try { ri.loadLabel(pm).toString() } catch (e: Exception) { pkg }
             val firstInstall = try {
-                pm.getPackageInfo(pkg, 0).firstInstallTime
+                0L
             } catch (e: Exception) { 0L }
             out.add(AppInfo(pkg, cls, label, firstInstall))
         }
