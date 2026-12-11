@@ -839,7 +839,7 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4))
         val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
-        val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val capDp = if (bigButton) 84 else (widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
+        val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.55f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
         iconView.shape = P.s(this, "iconShape")
         iconView.accentColor = Ui.accent(this)
@@ -867,7 +867,7 @@ class MainActivity : Activity() {
             val label = Ui.label(this, labelText, labelSize, labelColor(),
                 bold = bigButton)
             label.gravity = Gravity.CENTER
-            label.maxLines = if (P.b(this, "qinHome")) 1 else 2; label.setPadding(Ui.dp(this, 2), Ui.dp(this, 5), Ui.dp(this, 2), 0)
+            label.maxLines = 1; label.includeFontPadding = false; label.setPadding(Ui.dp(this, 2), Ui.dp(this, 5), Ui.dp(this, 2), 0)
             label.ellipsize = android.text.TextUtils.TruncateAt.END
             if (onDarkBackground()) label.setShadowLayer(3f, 0f, 1f, Color.BLACK)
             column.addView(label, LinearLayout.LayoutParams(
@@ -1659,7 +1659,7 @@ class MainActivity : Activity() {
                 val fromLeftEdge = downX < Ui.dp(this, 36)
                 val fromRightEdge = downX > screenWidth - Ui.dp(this, 28)
                 hideEdgePill(); if (pageDragging && abs(dx) < Ui.dp(this, 48) && ::pageContainer.isInitialized) { pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.DecelerateInterpolator()).start(); pageDragging = false; pageDragDx = 0f }; if (pageDragging) suppressClickUntil = now + 350; val secondaryRecent = now - secondaryLaunchedAt < 400
-                if (!dragActive && !secondaryRecent && duration < 700) {
+                if (!dragActive && !secondaryRecent && duration < 1500) {
                     when {
                         // Edge swipe = Back, where the launcher controls it.
                         P.b(this, "edgeBack") && fromLeftEdge && dx > threshold &&
