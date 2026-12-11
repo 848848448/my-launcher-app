@@ -1,0 +1,129 @@
+name: release
+
+# Builds the signed My Launcher APK and publishes a GitHub Release with
+# MYLAUNCHER.apk + version.json (the self-update manifest the app polls at
+# releases/latest/download/version.json). The signing keystore is stored
+# ENCRYPTED in this repo (keystore/keystore.p12.enc, openssl aes-256-cbc
+# with salt + pbkdf2); the password lives only in the repo secrets
+# KEYSTORE_PASSWORD / KEY_PASSWORD. This workflow fails loudly if the
+# encrypted keystore or the secrets are missing - it never falls back to a
+# debug key, so every release installs over the previous one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version name to release (must match versionName in app/build.gradle.kts and have a section in RELEASE_NOTES.md)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Verify version and extract release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          GRADLE_VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | cut -d'"' -f2)
+          VERSION_CODE=$(grep -oE 'versionCode = [0-9]+' app/build.gradle.kts | head -1 | grep -oE '[0-9]+')
+          echo "Requested: $VERSION  Gradle versionName: $GRADLE_VERSION  versionCode: $VERSION_CODE"
+          if [ "$VERSION" != "$GRADLE_VERSION" ]; then
+            echo "Version input does not match versionName in app/build.gradle.kts."
+            exit 1
+          fi
+          python3 - "$VERSION" <<'PY'
+          import re, sys
+          version = sys.argv[1]
+          text = open('RELEASE_NOTES.md', encoding='utf-8').read()
+          m = re.search(r'^## ' + re.escape(version) + r'[^\n]*\n(.*?)(?=^## |\Z)', text, re.M | re.S)
+          if not m or not m.group(1).strip():
+              sys.exit('No release notes section found for ' + version + ' in RELEASE_NOTES.md')
+          notes = m.group(1).strip() + '\n'
+          open('release-notes.txt', 'w', encoding='utf-8').write(notes)
+          print(notes)
+          PY
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+      - name: Decrypt signing keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ ! -f keystore/keystore.p12.enc ]; then
+            echo "keystore/keystore.p12.enc is missing - run the bootstrap workflow once to create it."
+            exit 1
+          fi
+          if [ -z "${KEYSTORE_PASSWORD:-}" ] || [ -z "${KEY_PASSWORD:-}" ]; then
+            echo "KEYSTORE_PASSWORD / KEY_PASSWORD secrets are missing - refusing to build an unsigned or debug-signed release."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 \
+            -in keystore/keystore.p12.enc \
+            -out app/keystore.p12 \
+            -pass pass:"$KEYSTORE_PASSWORD"
+          ls -l app/keystore.p12
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if ! command -v gradle >/dev/null 2>&1; then
+            curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            export PATH="/tmp/gradle-8.7/bin:$PATH"
+          fi
+          gradle --version
+          gradle --no-daemon assembleRelease
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "Built: $APK"
+          ls -l "$APK"
+          cp "$APK" MYLAUNCHER.apk
+      - name: Verify signature and write version.json
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$APKSIGNER" verify --print-certs MYLAUNCHER.apk
+          SHA=$(sha256sum MYLAUNCHER.apk | cut -d' ' -f1)
+          SIZE=$(stat -c%s MYLAUNCHER.apk)
+          python3 - "$VERSION" "$VERSION_CODE" "$SHA" "$SIZE" <<'PY'
+          import json, sys
+          version, code, sha, size = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4])
+          notes = open('release-notes.txt', encoding='utf-8').read().strip()
+          url = 'https://github.com/848848448/my-launcher-app/releases/download/v' + version + '/MYLAUNCHER.apk'
+          data = {
+              'version_code': code,
+              'version_name': version,
+              'apk_url': url,
+              'sha256': sha,
+              'size_bytes': size,
+              'notes': notes,
+              'versionCode': code,
+              'versionName': version,
+              'apkUrl': url,
+              'size': size,
+          }
+          open('version.json', 'w', encoding='utf-8').write(json.dumps(data, indent=2) + '\n')
+          print(json.dumps(data, indent=2))
+          PY
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" MYLAUNCHER.apk version.json \
+            --title "My Launcher $VERSION" \
+            --notes-file release-notes.txt
