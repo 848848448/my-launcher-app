@@ -144,11 +144,11 @@ def main():
     result = adb("install", "-r", apk, timeout=180)
     note("install: " + (result.stdout + result.stderr).strip())
     shell("pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-    shell("logcat", "-c")
+    shell("cmd", "role", "add-role-holder", "android.app.role.HOME", PKG); shell("cmd", "package", "set-home-activity", PKG + "/.MainActivity"); shell("logcat", "-c")
 
     # First run and default home.
     home()
-    shot("01-first-run")
+    time.sleep(3); shot("01-first-run")
     time.sleep(2); tap_text("KEEP CLASSIC", scrolls=0) or tap_frac(0.34, 0.79); shot("01b-make-default"); tap_text("LATER", scrolls=0) or tap_frac(0.34, 0.79)
     shot("02-home-default")
     swipe_frac(0.85, 0.5, 0.15, 0.5, 300)
@@ -182,8 +182,8 @@ def main():
     swipe_frac(0.15, 0.5, 0.85, 0.5, 300)
     shot("11-qin-back-to-page1")
     # Double-tap hidden space.
-    tap_frac(0.5, 0.45)
-    tap_frac(0.5, 0.45)
+    shell("input", "tap", "240", "384")
+    shell("input", "tap", "240", "384")
     shot("12-hidden-space-doubletap")
     back()
     home()
