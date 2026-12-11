@@ -841,7 +841,7 @@ class MainActivity : Activity() {
         val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
         val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.46f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
-        iconView.shape = P.s(this, "iconShape")
+        iconView.shape = "squircle"
         iconView.accentColor = Ui.accent(this)
         iconView.badgeStyle = P.s(this, "badgeStyle")
         iconView.folderCover = P.s(this, "folderCover")
@@ -1438,7 +1438,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        if (false) options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); if (false) options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); if (false) options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); if (false) options.add("Switch profile" to { Extras.switchProfile(this) { } })
+        if (false) options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); if (false) options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); if (false) options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); if (false) options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); if (false) options.add("Switch profile" to { Extras.switchProfile(this) { } })
         options.add("Wallpaper and background" to { showWallpaperMenu() })
         if (false) options.add("Layout presets" to { showPresetPicker() })
         options.add("Launcher settings" to { openSettings(null) })
