@@ -1,0 +1,81 @@
+install: Performing Streamed Install
+Success
+shot 01-first-run 52070
+NOT FOUND text: KEEP CLASSIC
+shot 01b-make-default 51882
+NOT FOUND text: LATER
+shot 02-home-default 51882
+shot 03-home-page-swipe-left 400331
+shot 04-home-page-swipe-back 401139
+shot 05-home-long-press-menu 94617
+NOT FOUND text: Classic
+shot 07-preset-classic 400186
+NOT FOUND text: Pixel
+shot 07-preset-pixel 399961
+NOT FOUND text: Samsung
+shot 07-preset-samsung 399961
+NOT FOUND text: Minimal
+shot 07-preset-minimal 399961
+NOT FOUND text: Big Icons
+shot 07-preset-big-icons 400339
+NOT FOUND text: Kids
+shot 07-preset-kids 400339
+NOT FOUND text: Compact
+shot 07-preset-compact 400398
+NOT FOUND text: Elegant
+shot 07-preset-elegant 400942
+shot 06-settings-presets 78689
+NOT FOUND text: Qin
+shot 07-preset-qin 400942
+shot 08-qin-page1 400942
+shot 09-qin-page2-apps 407948
+shot 10-qin-page3-apps 407506
+shot 11-qin-back-to-page1 400942
+shot 12-hidden-space-doubletap 68153
+shot 13-notifications-swipe-down 46098
+shot 14-drawer-swipe-up 400942
+NOT FOUND text: Frequent
+shot 15-drawer-frequent 400942
+NOT FOUND text: New
+shot 16-drawer-new 399467
+NOT FOUND text: All
+shot 17-drawer-all 399467
+shot 18-drawer-search 38336
+shot 19-drawer-direct 113586
+shot 20-drawer-edge-swipe-close 399467
+shot 21-hidden-space 67753
+shot 22-hidden-bottom-swipe-close 399467
+shot 23-extra-panel 64863
+shot 24-quick-panel 76767
+shot 25-draw-letter 55037
+shot 26-qin-page2-again 407883
+shot 27-app-long-press-menu 102428
+shot 28-dpad-focus 399521
+shot 29-settings-main-top 97743
+shot 30-settings-main-mid 78707
+shot 31-settings-main-bottom 78707
+shot 32-settings-presets 78707
+shot 33-settings-presets-scrolled 78707
+shot 32-settings-home 78641
+shot 33-settings-home-scrolled 78641
+shot 32-settings-dock 78641
+shot 33-settings-dock-scrolled 78641
+shot 32-settings-drawer 78641
+shot 33-settings-drawer-scrolled 78641
+shot 32-settings-gestures 78641
+shot 33-settings-gestures-scrolled 78641
+shot 32-settings-wallpaper 78641
+shot 33-settings-wallpaper-scrolled 78641
+shot 32-settings-gestures 78641
+shot 33-settings-gestures-scrolled 78641
+shot 32-settings-hidden 78641
+shot 33-settings-hidden-scrolled 78641
+shot 32-settings-profiles 78641
+shot 33-settings-profiles-scrolled 78641
+shot 32-settings-backup 78641
+shot 33-settings-backup-scrolled 78313
+shot 32-settings-about 78313
+shot 33-settings-about-scrolled 78313
+shot 34-final-qin-home 403126
+launcher pid: 3846
+done
