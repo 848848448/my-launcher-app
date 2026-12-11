@@ -51,16 +51,16 @@ object P {
     private const val FILE = "my_launcher"
 
     val DEF_I = mapOf(
-        "cols" to 4, "rows" to 5, "drawerCols" to 4,
-        "iconSize" to 48, "textSize" to 12, "dockCount" to 4,
+        "cols" to 3, "rows" to 3, "drawerCols" to 4,
+        "iconSize" to 68, "textSize" to 14, "dockCount" to 4,
         "accent" to Color.rgb(25, 167, 206),
         "labelColor" to Color.WHITE,
         "bgDim" to 0, "widgetHeight" to 170, "drawerTextSize" to 12
     )
     val DEF_B = mapOf(
-        "showLabels" to true, "dock" to true, "dockLabels" to false,
-        "searchBar" to true, "clockHeader" to true, "hebrewDate" to false,
-        "qinHome" to false, "drawerButton" to true,
+        "showLabels" to true, "dock" to false, "dockLabels" to false,
+        "searchBar" to false, "clockHeader" to false, "hebrewDate" to true,
+        "qinHome" to true, "drawerButton" to true,
         "edgeBack" to true, "numberKeys" to false,
         "searchApps" to true, "searchContacts" to false, "searchSettings" to true,
         "recentRow" to false, "frequentRow" to false,
@@ -71,7 +71,7 @@ object P {
         "vibrate" to true, "lockShortcut" to false
     )
     val DEF_S = mapOf(
-        "preset" to "Classic",
+        "preset" to "Qin",
         "searchPos" to "bottom", // top | bottom
         "clockStyle" to "digital", // digital | big | analog | minimal | none
         "dateFormat" to "EEE, MMM d",
@@ -86,8 +86,8 @@ object P {
         "folderCover" to "grid", // grid | first | folder
         "pageTransition" to "slide", // slide | fade | cube | none
         "drawerAnim" to "slide", // slide | fade | none
-        "gSwipeUp" to "drawer", "gSwipeDown" to "notifications",
-        "gDoubleTap" to "lock", "gSwipeLeft" to "page", "gSwipeRight" to "page",
+        "gSwipeUp" to "extra", "gSwipeDown" to "notifications",
+        "gDoubleTap" to "hidden", "gSwipeLeft" to "page", "gSwipeRight" to "page",
         "gPinch" to "drawer", "gBottomUp" to "drawer",
         "hidePinHash" to ""
     )
@@ -285,7 +285,7 @@ object Presets {
             "Classic",
             "The familiar phone layout: 4x5 grid, dock, swipe up for all apps.",
             mapOf(
-                "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
+                "qinHome" to false, "cols" to 3, "rows" to 3, "drawerCols" to 4,
                 "iconSize" to 48, "textSize" to 12, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to true,
                 "searchPos" to "bottom", "clockHeader" to true,
@@ -311,7 +311,7 @@ object Presets {
             "Samsung",
             "4x5 grid, squircle icons, dock with an apps button, search on top.",
             mapOf(
-                "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
+                "qinHome" to false, "cols" to 3, "rows" to 3, "drawerCols" to 4,
                 "iconSize" to 50, "textSize" to 12, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to true,
                 "searchPos" to "top", "clockHeader" to false,
@@ -374,7 +374,7 @@ object Presets {
             "Elegant Dark",
             "Dark gradient, teardrop icons, analog clock, no labels in the dock.",
             mapOf(
-                "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
+                "qinHome" to false, "cols" to 3, "rows" to 3, "drawerCols" to 4,
                 "iconSize" to 48, "textSize" to 11, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to false,
                 "clockHeader" to true, "clockStyle" to "analog",
