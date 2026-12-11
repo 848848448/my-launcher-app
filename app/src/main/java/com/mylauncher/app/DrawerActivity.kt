@@ -63,7 +63,7 @@ class DrawerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        currentTab = P.s(this, "drawerTab")
+        currentTab = "all"
         buildUi()
         Thread {
             Apps.load(this)
@@ -85,7 +85,7 @@ class DrawerActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(Ui.surface(this))
+        root.background = Ui.panelBackground(this)
         val topPad = statusBarHeight() + Ui.dp(this, 10)
         root.setPadding(Ui.dp(this, 14), topPad, Ui.dp(this, 14), Ui.dp(this, 10))
 
@@ -555,11 +555,11 @@ class DrawerActivity : Activity() {
             MotionEvent.ACTION_UP -> {
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
-                val threshold = Ui.dp(this, 80).toFloat()
+                val threshold = Ui.dp(this, 48).toFloat()
                 val screenWidth = resources.displayMetrics.widthPixels
                 if (System.currentTimeMillis() - downTime < 600) {
-                    val fromLeft = downX < Ui.dp(this, 28)
-                    val fromRight = downX > screenWidth - Ui.dp(this, 28)
+                    val fromLeft = downX < Ui.dp(this, 36)
+                    val fromRight = downX > screenWidth - Ui.dp(this, 36)
                     if (P.b(this, "edgeBack") &&
                         ((fromLeft && dx > threshold) || (fromRight && dx < -threshold)) &&
                         abs(dx) > abs(dy) * 1.4f) {
@@ -586,7 +586,7 @@ class DrawerActivity : Activity() {
                 android.R.anim.fade_in, android.R.anim.fade_out)
             "none" -> overridePendingTransition(0, 0)
             else -> overridePendingTransition(
-                android.R.anim.fade_in, android.R.anim.slide_out_right)
+                R.anim.fade_scale_in, R.anim.panel_out)
         }
     }
 
