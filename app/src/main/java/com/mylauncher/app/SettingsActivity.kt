@@ -56,14 +56,14 @@ class SettingsActivity : PanelActivity() {
             "Layout: ${P.s(this, "preset")}  -  Version ${Updater.currentVersionName(this)}",
             14f, Ui.subText(this)))
 
-        buildPresets()
-        buildHome()
-        buildDock()
+        /* Qin only */
+        /* Qin only */
+        
         buildDrawer()
-        buildGestures()
+        /* Qin only */
         buildAppearance()
-        buildBadges()
-        buildBackup()
+        
+        /* Qin only */
         buildAbout()
 
         setContentView(scroll)
@@ -166,7 +166,7 @@ class SettingsActivity : PanelActivity() {
     }
 
     // ----- sections -----
-    private fun buildPresets() {
+    private fun /* Qin only */ {
         section("presets", "Layout presets")
         column.addView(Ui.label(this,
             "One tap applies a whole layout. After that, change anything you like below.",
@@ -181,7 +181,7 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun buildHome() {
+    private fun  {
         section("home", "Home screen")
         toggleRow("qinHome", "Qin clock page",
             "big clock, dates and 3 big buttons on the first page")
@@ -352,7 +352,7 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun buildGestures() {
+    private fun  {
         section("gestures", "Gestures and secret triggers")
         column.addView(Ui.label(this,
             "Touch gestures work on the home screen in every layout, including Qin. " +
@@ -520,7 +520,7 @@ class SettingsActivity : PanelActivity() {
             13f, Ui.subText(this)))
     }
 
-    private fun buildBackup() {
+    private fun  {
         section("backup", "Backup and restore")
         row("Export setup to a file", "layout, dock, folders and all settings") {
             try {
