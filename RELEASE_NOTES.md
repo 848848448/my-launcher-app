@@ -1,14 +1,14 @@
 # Release Notes
 
-## 1.0.0
+## 1.0.1
 
-My Launcher 1.0.0 is here - a brand-new home screen for your phone.
+My Launcher 1.0.1 is a full redo of how it looks and feels.
 
-- Choose from ready-made layouts: Qin, Classic, Pixel, Samsung, Minimal, Big Icons, Kids / Simple, Compact and Elegant Dark. Then change everything: grid size, icon size and shape, labels, dock, search bar, clock style, colors, wallpaper and much more.
-- Qin layout: a big clock with the Gregorian date and the Hebrew date, three big buttons (Messages, Call History, Contacts), then pages of big 3x3 icons. Made for Qin keypad phones, with full D-pad navigation.
-- Normal launcher features: multiple home pages, app drawer with search, dock, folders, drag and drop, widgets, wallpaper, notification badges and long-press menus.
-- Gestures: swipe up for all apps, swipe down for notifications, edge swipe to go back, double-tap, pinch, two-finger swipe, corner swipe and draw-a-letter. Every gesture can be changed in settings.
-- Hidden space: double-tap the home screen to open a hidden panel with apps that do not show anywhere else. Optional PIN.
-- Extra apps panel: a second drawer for favorites, plus disguised folders, profiles (Work / Home / Kids), app lock with PIN or fingerprint, smart folders and a quick settings panel.
-- Works on touch phones and keypad phones, including small screens and low-memory phones. No ads, no tracking, no account. Works offline except updates.
-- Updates itself from GitHub Releases, like your other apps.
+- Qin layout rebuilt: a huge clock, the Gregorian date and the Hebrew date, then Messages, Call History and Contacts with their real colorful icons. Your own wallpaper shows behind everything, like a normal phone.
+- No more empty pages. Qin pages are full 3x3 pages of your real apps with labels, filled automatically when you update.
+- Page swiping now follows your finger smoothly with a fancy smartphone animation. No more glitchy overlapping icons.
+- Swipe to exit works: swipe up from the bottom, swipe from the left or right edge with the edge indicator, or swipe down to close the drawer, hidden space and other panels.
+- App drawer fixed: it opens on All apps, matches your wallpaper, and icons and labels fit the screen properly.
+- Beautiful new menus: long-press menus and settings choices are now smooth bottom sheets that match the theme. No more plain gray boxes.
+- Hidden space, extra apps panel, quick panel and settings all match the home screen, with smooth open and close animations.
+- Icons have soft shadows and a gentle press animation, page dots are a smooth pill indicator, and spacing is even everywhere.
