@@ -374,7 +374,7 @@ class MainActivity : Activity() {
 
     private fun labelColor(): Int = when {
         P.b(this, "highContrast") -> if (onDarkBackground()) Color.WHITE else Color.BLACK
-        else -> P.i(this, "labelColor")
+        else -> P.i(this, "labelColor").let { if (it == 0) headerColor() else it }
     }
     private fun headerColor(): Int =
         if (onDarkBackground()) Color.WHITE else Color.rgb(18, 22, 28)
@@ -519,7 +519,7 @@ class MainActivity : Activity() {
                 analog.contentDescription = "Clock"
                 analog.setOnClickListener { openClockApp() }
                 row.addView(analog, LinearLayout.LayoutParams(
-                    Ui.dp(this, 104), Ui.dp(this, 104)))
+                    Ui.dp(this, 76), Ui.dp(this, 76)))
             }
             "big" -> textColumn.addView(
                 Ui.label(this, timeText(true), 54f, headerColor(), bold = true))
@@ -703,7 +703,7 @@ class MainActivity : Activity() {
         val clock = Ui.label(this, timeText(true),
             if (smallScreen) 68f else 96f, headerColor(), bold = true)
         clock.gravity = Gravity.CENTER
-        clock.isFocusable = true
+        clock.isFocusable = false
         clock.background = Ui.focusableBg(this)
         clock.typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD); clock.setShadowLayer(8f, 0f, 3f, Color.argb(130, 0, 0, 0)); clock.setOnClickListener { openClockApp() }
         holder.addView(clock)
@@ -717,7 +717,7 @@ class MainActivity : Activity() {
         val dateLabel = Ui.label(this, gregorian,
             if (smallScreen) 19f else 23f, headerColor())
         dateLabel.gravity = Gravity.CENTER
-        dateLabel.isFocusable = true
+        dateLabel.isFocusable = false
         dateLabel.background = Ui.focusableBg(this)
         dateLabel.setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0)); dateLabel.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 2)); dateLabel.setOnClickListener { openCalendarApp() }
         holder.addView(dateLabel)
