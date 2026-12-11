@@ -1,10 +1,10 @@
 name: screenshots
 
-# Visual proof: run the app on an Android emulator at a small
-# Qin-like size, drive every screen, upload screenshots as artifacts.
-
 on:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   screenshots:
@@ -25,7 +25,6 @@ jobs:
             export PATH="/tmp/gradle-8.7/bin:$PATH"
           fi
           gradle --no-daemon assembleDebug
-          ls -lh app/build/outputs/apk/debug/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -42,6 +41,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: false
           script: python3 tools/drive.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Contact sheets and proof branch
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 tools/contact.py
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git checkout --orphan screenshots-proof
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add -f screenshots
+          git commit -m "Screenshot proof"
+          git push -f origin screenshots-proof
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
