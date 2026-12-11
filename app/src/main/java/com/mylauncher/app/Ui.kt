@@ -51,7 +51,7 @@ object Ui {
     val NAVY_CARD: Int = Color.rgb(13, 42, 88)
 
     fun isNavyLook(c: Context): Boolean =
-        P.s(c, "bgStyle") == "gradient_blue" || P.b(c, "qinHome")
+        P.s(c, "bgStyle") == "gradient_blue"
 
     fun surface(c: Context): Int = when {
         P.b(c, "highContrast") -> if (P.isDark(c)) Color.BLACK else Color.WHITE
@@ -110,7 +110,7 @@ object Ui {
             "color_black" -> linear(Color.BLACK, Color.BLACK)
             "color_white" -> linear(Color.WHITE, Color.rgb(240, 244, 250))
             "color_blue" -> linear(NAVY, NAVY_DEEP)
-            else -> linear(Color.argb(242, 5, 26, 64), Color.argb(242, 3, 18, 48))
+            else -> linear(Color.argb(238, 12, 16, 24), Color.argb(238, 8, 10, 16))
         }
     }
 
