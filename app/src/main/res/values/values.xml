@@ -23,7 +23,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:alertDialogTheme">@style/LauncherDialogTheme</item>
+        <item name="android:alertDialogTheme">@style/LauncherDialogTheme</item><item name="android:windowSplashScreenBackground">#0B1B33</item>
     </style>
 
     <style name="SettingsTheme" parent="android:Theme.Material.NoActionBar">
@@ -33,6 +33,6 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:alertDialogTheme">@style/LauncherDialogTheme</item>
+        <item name="android:alertDialogTheme">@style/LauncherDialogTheme</item><item name="android:windowSplashScreenBackground">#0B1B33</item>
     </style>
 </resources>
