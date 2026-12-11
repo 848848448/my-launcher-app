@@ -53,18 +53,18 @@ class SettingsActivity : PanelActivity() {
 
         column.addView(Ui.label(this, "Launcher Settings", 28f, Ui.text(this), bold = true))
         column.addView(Ui.label(this,
-            "Layout: ${P.s(this, "preset")}  -  Version ${Updater.currentVersionName(this)}",
+            "Version ${Updater.currentVersionName(this)}",
             14f, Ui.subText(this)))
 
         /* Qin only */
         /* Qin only */
         
-        buildDrawer()
+        buildQin()
         /* Qin only */
-        buildAppearance()
+        /* Qin only */
         
         /* Qin only */
-        buildAbout()
+        //
 
         setContentView(scroll)
         scroll.post {
@@ -583,7 +583,7 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun buildAbout() {
+    private fun buildQin() { section("qin", "Settings"); row("Wallpaper", "Choose your wallpaper") { try { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) } catch (e: Exception) { Ui.toast(this, "Wallpaper picker not available") } }; row("Hidden apps", "${Extras.spaceApps(this, "hidden").size} apps - double-tap home to open") { Extras.chooseSpaceApps(this, "hidden") { buildUi(keepScroll = true) } }; row("Extra panel apps", "${Extras.spaceApps(this, "extra").size} apps - swipe up to open") { Extras.chooseSpaceApps(this, "extra") { buildUi(keepScroll = true) } }; row("Check for updates", "Version ${Updater.currentVersionName(this)}") { Updater.check(this, true) }; row("About", "My Launcher - no ads, no tracking, no account") { } } private fun buildAbout() {
         section("about", "About and updates")
         val isDefault = Apps.isDefaultLauncher(this)
         row("Default home app",
