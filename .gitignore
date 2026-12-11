@@ -1,0 +1,18 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+# Never commit the decrypted signing keystore - only keystore/keystore.p12.enc
+*.p12
+*.jks
+*.keystore
+!keystore/keystore.p12.enc
+MYLAUNCHER.apk
+version.json
+release-notes.txt
