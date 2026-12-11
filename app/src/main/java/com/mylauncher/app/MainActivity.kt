@@ -867,7 +867,7 @@ class MainActivity : Activity() {
             val label = Ui.label(this, labelText, labelSize, labelColor(),
                 bold = bigButton)
             label.gravity = Gravity.CENTER
-            label.maxLines = 1; label.includeFontPadding = false; label.setPadding(Ui.dp(this, 2), Ui.dp(this, 5), Ui.dp(this, 2), 0)
+            label.maxLines = 1; label.includeFontPadding = false; label.setShadowLayer(8f, 0f, 2f, Color.BLACK); label.typeface = android.graphics.Typeface.DEFAULT_BOLD; label.setPadding(Ui.dp(this, 2), Ui.dp(this, 5), Ui.dp(this, 2), 0)
             label.ellipsize = android.text.TextUtils.TruncateAt.END
             if (onDarkBackground()) label.setShadowLayer(3f, 0f, 1f, Color.BLACK)
             column.addView(label, LinearLayout.LayoutParams(
