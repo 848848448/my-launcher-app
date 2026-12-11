@@ -166,7 +166,7 @@ class SettingsActivity : PanelActivity() {
     }
 
     // ----- sections -----
-    private fun /* Qin only */ {
+    private fun buildPresets() {
         section("presets", "Layout presets")
         column.addView(Ui.label(this,
             "One tap applies a whole layout. After that, change anything you like below.",
@@ -181,8 +181,7 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun  {
-        section("home", "Home screen")
+    private fun buildHome() {        section("home", "Home screen")
         toggleRow("qinHome", "Qin clock page",
             "big clock, dates and 3 big buttons on the first page")
         sliderRow("cols", "Grid columns", 1, 8, "")
