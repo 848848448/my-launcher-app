@@ -839,7 +839,7 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4))
         val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
-        val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, if (bigButton) 84 else 46)
+        val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val capDp = if (bigButton) 84 else (widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
         iconView.shape = P.s(this, "iconShape")
         iconView.accentColor = Ui.accent(this)
