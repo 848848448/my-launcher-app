@@ -18,7 +18,7 @@ import java.util.Calendar
  * here, in English, in one scrollable D-pad-friendly list. Changes apply
  * to the home screen immediately.
  */
-class SettingsActivity : Activity() {
+class SettingsActivity : PanelActivity() {
     private lateinit var scroll: ScrollView
     private lateinit var column: LinearLayout
     private val sectionViews = HashMap<String, View>()
@@ -44,7 +44,7 @@ class SettingsActivity : Activity() {
         val scrollY = if (keepScroll && ::scroll.isInitialized) scroll.scrollY else 0
         sectionViews.clear()
         scroll = ScrollView(this)
-        scroll.setBackgroundColor(Ui.surface(this))
+        scroll.background = Ui.panelBackground(this)
         column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
         column.setPadding(Ui.dp(this, 16), statusBarHeight() + Ui.dp(this, 14),
