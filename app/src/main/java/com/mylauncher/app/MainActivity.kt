@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         Thread { Apps.load(this); runOnUiThread { if (!isFinishing) rebuild() } }.start()
-        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()); P.setS(this, "qinButtons", ""); P.setB(this, "qinFilledV101", false); pages = mutableListOf(); dock = mutableListOf(); qinButtons = mutableListOf() }; ensureDefaultLayout()
+        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()); P.setS(this, "iconShape", "squircle"); P.setS(this, "bgStyle", "wallpaper"); P.setB(this, "hideStatus", false); P.setS(this, "qinButtons", ""); P.setB(this, "qinFilledV101", false); pages = mutableListOf(); dock = mutableListOf(); qinButtons = mutableListOf() }; ensureDefaultLayout()
         buildRoot()
         registerReceivers()
         scaleDetector = ScaleGestureDetector(this,
@@ -1438,7 +1438,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        if (false) options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); options.add("Switch profile" to { Extras.switchProfile(this) { } })
+        if (false) options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); if (false) options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); if (false) options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); if (false) options.add("Switch profile" to { Extras.switchProfile(this) { } })
         options.add("Wallpaper and background" to { showWallpaperMenu() })
         if (false) options.add("Layout presets" to { showPresetPicker() })
         options.add("Launcher settings" to { openSettings(null) })
