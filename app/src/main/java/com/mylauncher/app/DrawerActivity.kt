@@ -73,7 +73,7 @@ class DrawerActivity : Activity() {
         if (intent.getBooleanExtra("focusSearch", false)) {
             searchBox.requestFocus()
             window.setSoftInputMode(
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
         }
     }
 
@@ -129,8 +129,8 @@ class DrawerActivity : Activity() {
 
         val tabs = LinearLayout(this)
         tabs.orientation = LinearLayout.HORIZONTAL
-        for ((key, label) in listOf("all" to "All", "frequent" to "Frequent",
-            "new" to "New")) {
+        for ((key, label) in listOf("all" to "All")) { // 
+            //
             val tab = Ui.label(this, label, 15f,
                 if (key == currentTab) Color.WHITE else Ui.text(this), bold = true)
             tab.gravity = Gravity.CENTER
