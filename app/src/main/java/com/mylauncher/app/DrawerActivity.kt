@@ -62,7 +62,7 @@ class DrawerActivity : Activity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); window.statusBarColor = Ui.surface(this); window.navigationBarColor = Ui.surface(this)
         currentTab = "all"
         buildUi()
         Thread {
@@ -364,7 +364,7 @@ class DrawerActivity : Activity() {
         }
 
         private fun appCell(app: AppInfo): View {
-            val iconDp = if (listStyle) 44 else P.i(this@DrawerActivity, "iconSize")
+            val iconDp = if (listStyle) 44 else P.i(this@DrawerActivity, "iconSize").coerceIn(36, 52)
             val cell = LinearLayout(this@DrawerActivity)
             cell.orientation = if (listStyle) LinearLayout.HORIZONTAL
                 else LinearLayout.VERTICAL
@@ -385,7 +385,7 @@ class DrawerActivity : Activity() {
                 Apps.displayLabel(this@DrawerActivity, app.toItem()),
                 if (listStyle) 16f else P.i(this@DrawerActivity, "drawerTextSize").toFloat(),
                 Ui.text(this@DrawerActivity))
-            label.maxLines = if (listStyle) 1 else 2
+            label.maxLines = 1
             label.ellipsize = android.text.TextUtils.TruncateAt.END
             if (!listStyle) label.gravity = Gravity.CENTER
             val params = if (listStyle) LinearLayout.LayoutParams(0,
