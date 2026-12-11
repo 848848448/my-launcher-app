@@ -374,7 +374,7 @@ class MainActivity : Activity() {
 
     private fun labelColor(): Int = when {
         P.b(this, "highContrast") -> if (onDarkBackground()) Color.WHITE else Color.BLACK
-        else -> P.i(this, "labelColor").let { if (it == 0) headerColor() else it }
+        else -> P.i(this, "labelColor").let { if (it == 0 || (onDarkBackground() && it == Color.BLACK) || (!onDarkBackground() && it == Color.WHITE)) headerColor() else it }
     }
     private fun headerColor(): Int =
         if (onDarkBackground()) Color.WHITE else Color.rgb(18, 22, 28)
