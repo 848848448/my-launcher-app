@@ -1,0 +1,58 @@
+name: bootstrap
+
+# One-off: generates the release signing keystore for My Launcher and commits
+# it ENCRYPTED (openssl aes-256-cbc, salt, pbkdf2) as
+# keystore/keystore.p12.enc. The password lives only in the repo secrets
+# KEYSTORE_PASSWORD / KEY_PASSWORD. Run this ONCE. It refuses to overwrite
+# an existing encrypted keystore, so the signing key can never be replaced
+# by accident.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Generate and encrypt keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -f keystore/keystore.p12.enc ]; then
+            echo "keystore/keystore.p12.enc already exists - refusing to overwrite the signing key."
+            exit 1
+          fi
+          if [ -z "${KEYSTORE_PASSWORD:-}" ]; then
+            echo "KEYSTORE_PASSWORD secret is missing - set it in repo Settings > Secrets and variables > Actions first."
+            exit 1
+          fi
+          mkdir -p keystore
+          keytool -genkeypair -v \
+            -keystore keystore/keystore.p12 -storetype PKCS12 \
+            -alias mylauncher \
+            -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=My Launcher, O=848848448, C=US"
+          openssl enc -aes-256-cbc -salt -pbkdf2 \
+            -in keystore/keystore.p12 \
+            -out keystore/keystore.p12.enc \
+            -pass pass:"$KEYSTORE_PASSWORD"
+          rm -f keystore/keystore.p12
+          ls -l keystore/
+      - name: Commit encrypted keystore
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add keystore/keystore.p12.enc
+          git commit -m "Add encrypted release keystore (bootstrap)"
+          git push
