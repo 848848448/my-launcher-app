@@ -1102,20 +1102,20 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun endDrag() {
+    private fun endDrag() { dragItem = null; dragLoc = null;
         dragActive = false
         dragZones.visibility = View.GONE
     }
 
     private fun onRootDrag(event: DragEvent): Boolean {
-        if (event.action == DragEvent.ACTION_DRAG_ENDED) endDrag()
+        if (event.action == DragEvent.ACTION_DRAG_ENDED) { val i = dragItem; val l = dragLoc; endDrag(); if (i != null && l != null) showItemMenu(i, l) }
         return true
     }
 
     private fun onCellDrag(event: DragEvent, target: Loc): Boolean {
         when (event.action) {
             DragEvent.ACTION_DROP -> handleCellDrop(target)
-            DragEvent.ACTION_DRAG_ENDED -> endDrag()
+            DragEvent.ACTION_DRAG_ENDED -> { val i = dragItem; val l = dragLoc; endDrag(); if (i != null && l != null) showItemMenu(i, l) }
         }
         return true
     }
@@ -1224,7 +1224,7 @@ class MainActivity : Activity() {
         val source = dragLoc ?: return
         val item = dragItem ?: return
         endDrag()
-        if (source == target) return
+        if (source == target) { showItemMenu(item, source); return }
         val targetItem = getItemAt(target)
         when {
             target.kind == "qin" -> {
