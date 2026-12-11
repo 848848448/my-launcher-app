@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         Thread { Apps.load(this); runOnUiThread { if (!isFinishing) rebuild() } }.start()
-        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()) }; ensureDefaultLayout()
+        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()); P.setS(this, "qinButtons", ""); P.setB(this, "qinFilledV101", false); pages = mutableListOf(); dock = mutableListOf(); qinButtons = mutableListOf() }; ensureDefaultLayout()
         buildRoot()
         registerReceivers()
         scaleDetector = ScaleGestureDetector(this,
@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         rebuild()
         if (!P.b(this, "firstRunDone")) {
             P.setB(this, "firstRunDone", true)
-            showFirstRun()
+            Apps.requestDefaultLauncher(this)
         }
         if (!P.sp(this).contains("gDoubleTap")) P.setS(this, "gDoubleTap", "hidden"); Updater.check(this, manual = false)
     }
@@ -1341,21 +1341,21 @@ class MainActivity : Activity() {
             if (!item.pkg.startsWith("special:")) {
                 options.add("App info" to { Apps.openAppInfo(this, item.pkg) })
                 options.add("Uninstall" to { Apps.uninstall(this, item.pkg) })
-                for (shortcut in Apps.shortcuts(this, item.pkg).take(4)) {
+                for (shortcut in Apps.shortcuts(this, item.pkg).take(0)) {
                     val label = shortcut.shortLabel?.toString() ?: "Shortcut"
                     options.add("Shortcut: $label" to {
                         Apps.startShortcut(this, shortcut)
                     })
                 }
             }
-            options.add("Rename" to {
+            if (false) options.add("Rename" to {
                 Ui.input(this, "Rename", "New name", title) { name ->
                     if (name.isEmpty()) P.mapPut(this, "renames", item.pkg, null)
                     else P.mapPut(this, "renames", item.pkg, name)
                     rebuild()
                 }
             })
-            options.add("Change icon from gallery" to {
+            if (false) options.add("Change icon from gallery" to {
                 pendingIconPkg = item.pkg
                 pickImage(REQ_CUSTOM_ICON)
             })
@@ -1365,14 +1365,14 @@ class MainActivity : Activity() {
                     Apps.invalidate(); rebuild()
                 })
             }
-            options.add("Icon size for this app" to {
+            if (false) options.add("Icon size for this app" to {
                 val current = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
                 Ui.slider(this, "Icon size", 50, 160, current, "%") { value ->
                     P.mapPut(this, "iconScales", item.pkg, value.toString())
                     rebuild()
                 }
             })
-            options.add("Swipe-up secondary app" to {
+            if (false) options.add("Swipe-up secondary app" to {
                 pickApp("Secondary app for $title") { picked ->
                     P.mapPut(this, "secondaryApps", item.pkg, picked.pkg)
                     Ui.toast(this, "Swipe up on $title to open ${picked.label}")
@@ -1383,10 +1383,10 @@ class MainActivity : Activity() {
                     P.mapPut(this, "secondaryApps", item.pkg, null)
                 })
             }
-            if (loc.kind != "dock") options.add("Add to dock" to {
+            if (false) options.add("Add to dock" to {
                 addToDock(item)
             })
-            if (loc.kind != "home") options.add("Add to home screen" to {
+            if (false) options.add("Add to home screen" to {
                 addToHome(item)
             })
             if (loc.kind == "qin") options.add("Change this button" to {
@@ -1421,13 +1421,13 @@ class MainActivity : Activity() {
 
     private fun showEmptyMenu() {
         val options = mutableListOf<Pair<String, () -> Unit>>()
-        options.add("Add apps" to {
+        if (false) options.add("Add apps" to {
             pickApps("Add to home screen") { picked ->
                 for (item in picked) addToHome(item, silent = true)
                 rebuild()
             }
         })
-        options.add("Add folder" to {
+        if (false) options.add("Add folder" to {
             pickApps("Apps for the new folder") { picked ->
                 if (picked.isNotEmpty()) {
                     Ui.input(this, "Folder name", "Folder name", "Folder") { name ->
@@ -1438,15 +1438,15 @@ class MainActivity : Activity() {
                 }
             }
         })
-        options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); options.add("Switch profile" to { Extras.switchProfile(this) { } })
+        if (false) options.add("Widgets" to { pickWidget() }); options.add("Hidden space" to { Extras.openHidden(this, "hidden") }); options.add("Extra apps panel" to { Extras.openHidden(this, "extra") }); options.add("Quick settings panel" to { Extras.openQuickPanel(this) }); options.add("Create disguised folder" to { Extras.createDisguisedFolder(this) { rebuild() } }); options.add("Smart folder" to { Extras.createSmartFolder(this) { rebuild() } }); options.add("Switch profile" to { Extras.switchProfile(this) { } })
         options.add("Wallpaper and background" to { showWallpaperMenu() })
-        options.add("Layout presets" to { showPresetPicker() })
+        if (false) options.add("Layout presets" to { showPresetPicker() })
         options.add("Launcher settings" to { openSettings(null) })
-        options.add("Add page" to {
+        if (false) options.add("Add page" to {
             // Qin pages are full of real apps, never empty; normalizePages(); saveLayout()
             goToPage(totalPages() - 1)
         })
-        if (!isQinPage(currentPage) && pages.size > 1) {
+        if (false) {
             options.add("Remove this page" to {
                 Ui.confirm(this, "Remove page",
                     "Remove this home screen page and its icons? Apps are not uninstalled.",
@@ -1517,7 +1517,7 @@ class MainActivity : Activity() {
 
     private fun showPresetPicker() {
         Ui.choose(this, "Layout presets",
-            Presets.ALL.map { "${it.name} - ${it.desc}" }) { which ->
+            listOf("Qin")) { which ->
             applyPreset(Presets.ALL[which])
         }
     }
@@ -1605,14 +1605,14 @@ class MainActivity : Activity() {
                     "keypad phones. No ads, no tracking, no account.\n\n" +
                     "First, choose a layout. You can change everything later: " +
                     "long-press the home screen, or open Launcher Settings.")
-            .setPositiveButton("Choose layout") { _, _ ->
+            .setPositiveButton("Start") { _, _ ->
                 Ui.choose(this, "Layout presets",
-                    Presets.ALL.map { "${it.name} - ${it.desc}" }) { which ->
+                    listOf("Qin")) { which ->
                     applyPreset(Presets.ALL[which])
                     promptDefaultLauncher()
                 }
             }
-            .setNegativeButton("Keep Classic") { _, _ -> promptDefaultLauncher() }
+            .setNegativeButton("Later") { _, _ -> promptDefaultLauncher() }
             .setCancelable(false)
             .show()
     }
@@ -1640,7 +1640,7 @@ class MainActivity : Activity() {
     private var lastTapX = 0f
     private var lastTapY = 0f; private var pageDragging = false; private var pageDragDx = 0f; private var edgePill: View? = null; private var suppressClickUntil = 0L
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean { if (event.actionMasked == MotionEvent.ACTION_MOVE) { val mdx = event.rawX - downX; val mdy = event.rawY - downY; val sw = resources.displayMetrics.widthPixels; if (P.b(this, "edgeBack") && downX < Ui.dp(this, 36) && mdx > 0) showEdgePill(true, mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (P.b(this, "edgeBack") && downX > sw - Ui.dp(this, 36) && mdx < 0) showEdgePill(false, -mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (!dragActive && abs(mdx) > Ui.dp(this, 14) && abs(mdx) > abs(mdy) * 1.2f && ::pageContainer.isInitialized) { pageDragging = true; var resisted = mdx; if ((currentPage <= 0 && mdx > 0) || (currentPage >= totalPages() - 1 && mdx < 0)) resisted = mdx * 0.35f; pageDragDx = resisted; pageContainer.translationX = resisted; val progress = (abs(resisted) / pageContainer.width.coerceAtLeast(1)).coerceIn(0f, 1f); pageContainer.alpha = 1f - 0.25f * progress; val scale = 1f - 0.03f * progress; pageContainer.scaleX = scale; pageContainer.scaleY = scale } }; if (event.actionMasked == MotionEvent.ACTION_CANCEL) { hideEdgePill(); if (::pageContainer.isInitialized) pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start(); pageDragging = false; pageDragDx = 0f };
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean { if (event.actionMasked == MotionEvent.ACTION_MOVE) { val mdx = event.rawX - downX; val mdy = event.rawY - downY; val sw = resources.displayMetrics.widthPixels; if (P.b(this, "edgeBack") && downX < Ui.dp(this, 36) && mdx > 0) showEdgePill(true, mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (P.b(this, "edgeBack") && downX > sw - Ui.dp(this, 36) && mdx < 0) showEdgePill(false, -mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (!dragActive && abs(mdx) > Ui.dp(this, 14) && abs(mdx) > abs(mdy) * 1.2f && ::pageContainer.isInitialized) { pageDragging = true; var resisted = mdx; if ((currentPage <= 0 && mdx > 0) || (currentPage >= totalPages() - 1 && mdx < 0)) resisted = mdx * 0.35f; pageDragDx = resisted; pageContainer.translationX = resisted; val progress = (abs(resisted) / pageContainer.width.coerceAtLeast(1)).coerceIn(0f, 1f); pageContainer.alpha = 1f } }; if (event.actionMasked == MotionEvent.ACTION_CANCEL) { hideEdgePill(); if (::pageContainer.isInitialized) pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start(); pageDragging = false; pageDragDx = 0f };
         if (Extras.onHomeTouch(this, event)) return true; scaleDetector?.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
