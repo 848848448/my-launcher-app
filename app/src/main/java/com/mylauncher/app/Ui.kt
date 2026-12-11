@@ -9,13 +9,20 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.InputType
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -24,8 +31,12 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Shared drawing helpers, colors and dialogs. Everything is built in code
- *  so layouts adapt from a tiny Qin screen to a large touch phone. */
+/**
+ * The visual system for the whole launcher: one spacing grid, one color
+ * family, rounded corners, soft shadows and beautiful bottom sheets.
+ * Home, drawer, panels, menus and settings all draw from here so every
+ * screen matches, from a tiny Qin to a large touch phone.
+ */
 object Ui {
     fun dp(c: Context, v: Int): Int =
         (v * c.resources.displayMetrics.density).toInt()
@@ -33,22 +44,75 @@ object Ui {
 
     fun textScale(c: Context): Float = if (P.b(c, "xlText")) 1.35f else 1f
 
+    /** Deep navy family used across the Qin look and dark panels. */
+    val NAVY_DEEP: Int = Color.rgb(3, 24, 64)
+    val NAVY: Int = Color.rgb(6, 48, 110)
+    val NAVY_GLOW: Int = Color.rgb(24, 104, 178)
+    val NAVY_CARD: Int = Color.rgb(13, 42, 88)
+
+    fun isNavyLook(c: Context): Boolean =
+        P.s(c, "bgStyle") == "gradient_blue" || P.b(c, "qinHome")
+
     fun surface(c: Context): Int = when {
         P.b(c, "highContrast") -> if (P.isDark(c)) Color.BLACK else Color.WHITE
-        P.isDark(c) -> Color.rgb(16, 20, 24)
-        else -> Color.rgb(246, 248, 250)
+        isNavyLook(c) -> NAVY_DEEP
+        P.isDark(c) -> Color.rgb(13, 18, 28)
+        else -> Color.rgb(244, 247, 251)
     }
     fun card(c: Context): Int = when {
-        P.b(c, "highContrast") -> if (P.isDark(c)) Color.rgb(30, 30, 30) else Color.rgb(235, 235, 235)
-        P.isDark(c) -> Color.rgb(28, 34, 42)
+        P.b(c, "highContrast") -> if (P.isDark(c)) Color.rgb(28, 28, 28) else Color.rgb(232, 232, 232)
+        isNavyLook(c) -> NAVY_CARD
+        P.isDark(c) -> Color.rgb(27, 35, 50)
+        else -> Color.WHITE
+    }
+    fun sheetColor(c: Context): Int = when {
+        isNavyLook(c) -> Color.rgb(9, 34, 78)
+        P.isDark(c) -> Color.rgb(18, 24, 38)
         else -> Color.WHITE
     }
     fun text(c: Context): Int =
-        if (P.isDark(c) || P.b(c, "highContrast") && P.isDark(c)) Color.WHITE
-        else Color.rgb(18, 22, 28)
+        if (P.isDark(c) || isNavyLook(c)) Color.WHITE else Color.rgb(16, 22, 34)
     fun subText(c: Context): Int =
-        if (P.isDark(c)) Color.rgb(176, 188, 200) else Color.rgb(92, 104, 116)
+        if (P.isDark(c) || isNavyLook(c)) Color.rgb(178, 198, 226)
+        else Color.rgb(92, 106, 124)
     fun accent(c: Context): Int = P.i(c, "accent")
+
+    /**
+     * The matching background for home, drawer and panels. The Qin look is
+     * a dark navy gradient with a soft lighter-blue glow toward the
+     * center-right, exactly like the owner's Qin. Over a system wallpaper
+     * panels use a translucent navy wash so the wallpaper still shows.
+     */
+    fun panelBackground(c: Context): Drawable {
+        fun linear(vararg colors: Int): GradientDrawable {
+            val d = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors)
+            d.shape = GradientDrawable.RECTANGLE
+            return d
+        }
+        return when (P.s(c, "bgStyle")) {
+            "gradient_blue" -> {
+                val d = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(NAVY_GLOW, NAVY, NAVY_DEEP))
+                d.shape = GradientDrawable.RECTANGLE
+                d.gradientType = GradientDrawable.RADIAL_GRADIENT
+                d.setGradientCenter(0.68f, 0.42f)
+                val width = c.resources.displayMetrics.widthPixels.toFloat()
+                val height = c.resources.displayMetrics.heightPixels.toFloat()
+                d.gradientRadius = maxOf(width, height) * 0.95f
+                d
+            }
+            "gradient_dark" -> linear(Color.rgb(18, 24, 38), Color.rgb(5, 8, 14))
+            "gradient_purple" -> linear(Color.rgb(52, 24, 96),
+                Color.rgb(110, 52, 150), Color.rgb(30, 14, 62))
+            "gradient_sunset" -> linear(Color.rgb(84, 38, 120),
+                Color.rgb(216, 98, 86), Color.rgb(250, 184, 84))
+            "color_black" -> linear(Color.BLACK, Color.BLACK)
+            "color_white" -> linear(Color.WHITE, Color.rgb(240, 244, 250))
+            "color_blue" -> linear(NAVY, NAVY_DEEP)
+            else -> linear(Color.argb(242, 5, 26, 64), Color.argb(242, 3, 18, 48))
+        }
+    }
 
     fun rounded(color: Int, radiusDp: Float, c: Context,
                 strokeColor: Int = 0, strokeDp: Int = 0): GradientDrawable {
@@ -60,13 +124,23 @@ object Ui {
         return d
     }
 
+    fun roundedTop(color: Int, radiusDp: Float, c: Context): GradientDrawable {
+        val d = GradientDrawable()
+        d.shape = GradientDrawable.RECTANGLE
+        d.setColor(color)
+        val r = dpF(c, radiusDp)
+        d.cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+        return d
+    }
+
     /** Background with a big visible D-pad focus highlight. */
     fun focusableBg(c: Context, baseColor: Int = Color.TRANSPARENT,
-                    radiusDp: Float = 16f): StateListDrawable {
+                    radiusDp: Float = 18f): StateListDrawable {
+        val a = accent(c)
         val focused = rounded(
-            Color.argb(70, Color.red(accent(c)), Color.green(accent(c)), Color.blue(accent(c))),
-            radiusDp, c, accent(c), 3)
-        val pressed = rounded(Color.argb(60, 255, 255, 255), radiusDp, c)
+            Color.argb(84, Color.red(a), Color.green(a), Color.blue(a)),
+            radiusDp, c, a, 3)
+        val pressed = rounded(Color.argb(70, 255, 255, 255), radiusDp, c)
         val normal = rounded(baseColor, radiusDp, c)
         val states = StateListDrawable()
         states.addState(intArrayOf(android.R.attr.state_focused), focused)
@@ -75,78 +149,205 @@ object Ui {
         return states
     }
 
+    /** Soft elevation shadow for cards and sheets. */
+    fun elevate(view: View, c: Context, dpValue: Float = 6f) {
+        view.elevation = dpF(c, dpValue)
+        view.translationZ = dpF(c, dpValue / 2f)
+    }
+
+    /** Icon press feedback: gentle shrink while touched, spring back. */
+    fun pressFeedback(view: View) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> v.animate().scaleX(0.90f).scaleY(0.90f)
+                    .setDuration(90).setInterpolator(DecelerateInterpolator()).start()
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(180)
+                        .setInterpolator(DecelerateInterpolator()).start()
+            }
+            false
+        }
+    }
+
     fun label(c: Context, text: String, sizeSp: Float, color: Int,
               bold: Boolean = false): TextView {
         val tv = TextView(c)
         tv.text = text
         tv.textSize = sizeSp * textScale(c)
         tv.setTextColor(color)
-        if (bold) tv.typeface = Typeface.DEFAULT_BOLD
+        tv.includeFontPadding = false
+        if (bold) tv.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         return tv
     }
 
     fun toast(c: Context, msg: String) =
         Toast.makeText(c, msg, Toast.LENGTH_SHORT).show()
 
-    private fun dialogTheme(c: Context): Int =
-        if (P.isDark(c)) android.R.style.Theme_Material_Dialog_Alert
-        else android.R.style.Theme_Material_Light_Dialog_Alert
+    // ----- beautiful bottom sheets (no plain gray dialogs anywhere) -----
+    private fun sheetContainer(c: Context, title: String): LinearLayout {
+        val holder = LinearLayout(c)
+        holder.orientation = LinearLayout.VERTICAL
+        holder.background = roundedTop(sheetColor(c), 28f, c)
+        holder.setPadding(dp(c, 20), dp(c, 10), dp(c, 20), dp(c, 18))
+        val handle = View(c)
+        handle.background = rounded(Color.argb(110, 170, 190, 220), 3f, c)
+        val handleParams = LinearLayout.LayoutParams(dp(c, 44), dp(c, 5))
+        handleParams.gravity = Gravity.CENTER_HORIZONTAL
+        handleParams.setMargins(0, 0, 0, dp(c, 14))
+        holder.addView(handle, handleParams)
+        if (title.isNotEmpty()) {
+            val titleView = label(c, title, 20f, text(c), bold = true)
+            titleView.setPadding(dp(c, 2), 0, dp(c, 2), dp(c, 12))
+            holder.addView(titleView)
+        }
+        return holder
+    }
+
+    private fun showSheet(c: Context, content: View): AlertDialog {
+        val dialog = AlertDialog.Builder(c).setView(content).create()
+        dialog.show()
+        dialog.window?.let { window ->
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.setGravity(Gravity.BOTTOM)
+            val params = window.attributes
+            params.width = WindowManager.LayoutParams.MATCH_PARENT
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT
+            window.attributes = params
+            window.setWindowAnimations(R.style.SheetAnimation)
+        }
+        return dialog
+    }
+
+    private fun sheetButton(c: Context, text: String, primary: Boolean,
+                            onClick: () -> Unit): TextView {
+        val button = label(c, text, 16f,
+            if (primary) Color.WHITE else text(c), bold = true)
+        button.gravity = Gravity.CENTER
+        button.isFocusable = true
+        button.isClickable = true
+        button.background = focusableBg(c,
+            if (primary) accent(c) else card(c), 24f)
+        button.setPadding(dp(c, 18), dp(c, 13), dp(c, 18), dp(c, 13))
+        button.setOnClickListener { onClick() }
+        pressFeedback(button)
+        return button
+    }
 
     fun choose(c: Context, title: String, options: List<String>,
                selectedIndex: Int = -1, onPick: (Int) -> Unit) {
-        val builder = AlertDialog.Builder(c, dialogTheme(c))
-            .setTitle(title)
-            .setNegativeButton("Cancel", null)
-        if (selectedIndex >= 0) {
-            builder.setSingleChoiceItems(options.toTypedArray(), selectedIndex) { dialog, which ->
-                dialog.dismiss(); onPick(which)
+        val holder = sheetContainer(c, title)
+        val scroll = ScrollView(c)
+        val list = LinearLayout(c)
+        list.orientation = LinearLayout.VERTICAL
+        lateinit var dialog: AlertDialog
+        options.forEachIndexed { index, option ->
+            val row = LinearLayout(c)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.isFocusable = true
+            row.isClickable = true
+            val selected = index == selectedIndex
+            row.background = focusableBg(c,
+                if (selected) Color.argb(52, Color.red(accent(c)),
+                    Color.green(accent(c)), Color.blue(accent(c)))
+                else Color.TRANSPARENT, 16f)
+            row.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14))
+            val textView = label(c, option, 16f, text(c), bold = selected)
+            row.addView(textView, LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            if (selected) {
+                row.addView(label(c, "\u2713", 18f, accent(c), bold = true))
             }
-        } else {
-            builder.setItems(options.toTypedArray()) { _, which -> onPick(which) }
+            row.setOnClickListener {
+                dialog.dismiss()
+                onPick(index)
+            }
+            pressFeedback(row)
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+            params.setMargins(0, dp(c, 2), 0, dp(c, 2))
+            list.addView(row, params)
         }
-        builder.show()
+        scroll.addView(list)
+        val maxHeight = (c.resources.displayMetrics.heightPixels * 0.62f).toInt()
+        holder.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            if (options.size > 7) maxHeight
+            else LinearLayout.LayoutParams.WRAP_CONTENT))
+        val cancel = sheetButton(c, "Cancel", primary = false) { dialog.dismiss() }
+        val cancelParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT)
+        cancelParams.setMargins(0, dp(c, 12), 0, 0)
+        holder.addView(cancel, cancelParams)
+        dialog = showSheet(c, holder)
     }
 
     fun input(c: Context, title: String, hint: String, initial: String,
               numeric: Boolean = false, onOk: (String) -> Unit) {
+        val holder = sheetContainer(c, title)
         val edit = EditText(c)
         edit.hint = hint
         edit.setText(initial)
         edit.setSelection(edit.text.length)
+        edit.textSize = 17f * textScale(c)
+        edit.setTextColor(text(c))
+        edit.setHintTextColor(subText(c))
+        edit.background = rounded(card(c), 18f, c, accent(c), 1)
+        edit.setPadding(dp(c, 16), dp(c, 13), dp(c, 16), dp(c, 13))
         if (numeric) edit.inputType =
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        val pad = dp(c, 20)
-        val holder = LinearLayout(c)
-        holder.setPadding(pad, dp(c, 8), pad, 0)
-        holder.addView(edit, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT))
-        AlertDialog.Builder(c, dialogTheme(c))
-            .setTitle(title)
-            .setView(holder)
-            .setPositiveButton("OK") { _, _ -> onOk(edit.text.toString().trim()) }
-            .setNegativeButton("Cancel", null)
-            .show()
+        holder.addView(edit)
+        lateinit var dialog: AlertDialog
+        val buttons = LinearLayout(c)
+        buttons.orientation = LinearLayout.HORIZONTAL
+        val cancel = sheetButton(c, "Cancel", primary = false) { dialog.dismiss() }
+        val ok = sheetButton(c, "OK", primary = true) {
+            dialog.dismiss()
+            onOk(edit.text.toString().trim())
+        }
+        buttons.addView(cancel, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(0, dp(c, 14), dp(c, 6), 0) })
+        buttons.addView(ok, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(dp(c, 6), dp(c, 14), 0, 0) })
+        holder.addView(buttons)
+        dialog = showSheet(c, holder)
+        edit.requestFocus()
     }
 
     fun confirm(c: Context, title: String, message: String, okLabel: String,
                 onOk: () -> Unit) {
-        AlertDialog.Builder(c, dialogTheme(c))
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton(okLabel) { _, _ -> onOk() }
-            .setNegativeButton("Cancel", null)
-            .show()
+        val holder = sheetContainer(c, title)
+        val messageView = label(c, message, 16f, subText(c))
+        messageView.setLineSpacing(dpF(c, 4f), 1f)
+        holder.addView(messageView)
+        lateinit var dialog: AlertDialog
+        val buttons = LinearLayout(c)
+        buttons.orientation = LinearLayout.HORIZONTAL
+        val cancel = sheetButton(c, "Cancel", primary = false) { dialog.dismiss() }
+        val ok = sheetButton(c, okLabel, primary = true) {
+            dialog.dismiss()
+            onOk()
+        }
+        buttons.addView(cancel, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(0, dp(c, 16), dp(c, 6), 0) })
+        buttons.addView(ok, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(dp(c, 6), dp(c, 16), 0, 0) })
+        holder.addView(buttons)
+        dialog = showSheet(c, holder)
     }
 
     fun slider(c: Context, title: String, minV: Int, maxV: Int, value: Int,
                unit: String, onOk: (Int) -> Unit) {
-        val holder = LinearLayout(c)
-        holder.orientation = LinearLayout.VERTICAL
-        val pad = dp(c, 20)
-        holder.setPadding(pad, dp(c, 12), pad, 0)
-        val valueLabel = label(c, "$value $unit", 18f, text(c), bold = true)
+        val holder = sheetContainer(c, title)
+        val valueLabel = label(c, "$value $unit", 30f, text(c), bold = true)
         valueLabel.gravity = Gravity.CENTER
+        valueLabel.setPadding(0, dp(c, 4), 0, dp(c, 10))
         val seek = SeekBar(c)
         seek.max = maxV - minV
         seek.progress = (value - minV).coerceIn(0, maxV - minV)
@@ -159,12 +360,22 @@ object Ui {
         })
         holder.addView(valueLabel)
         holder.addView(seek)
-        AlertDialog.Builder(c, dialogTheme(c))
-            .setTitle(title)
-            .setView(holder)
-            .setPositiveButton("OK") { _, _ -> onOk(minV + seek.progress) }
-            .setNegativeButton("Cancel", null)
-            .show()
+        lateinit var dialog: AlertDialog
+        val buttons = LinearLayout(c)
+        buttons.orientation = LinearLayout.HORIZONTAL
+        val cancel = sheetButton(c, "Cancel", primary = false) { dialog.dismiss() }
+        val ok = sheetButton(c, "OK", primary = true) {
+            dialog.dismiss()
+            onOk(minV + seek.progress)
+        }
+        buttons.addView(cancel, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(0, dp(c, 16), dp(c, 6), 0) })
+        buttons.addView(ok, LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            setMargins(dp(c, 6), dp(c, 16), 0, 0) })
+        holder.addView(buttons)
+        dialog = showSheet(c, holder)
     }
 
     val COLOR_CHOICES = listOf(
@@ -184,8 +395,9 @@ object Ui {
 }
 
 /**
- * An app icon drawn with the chosen shape (circle / squircle / square /
- * teardrop / system), an optional notification badge, or a folder cover.
+ * An app icon with the chosen shape, a soft shadow, an optional
+ * notification badge, or a folder cover. Never a blank gray square:
+ * missing icons get a colorful initial tile instead.
  */
 class IconView(c: Context) : View(c) {
     private var bitmap: Bitmap? = null
@@ -196,10 +408,14 @@ class IconView(c: Context) : View(c) {
     var badgeStyle: String = "dot"
     var accentColor: Int = Color.rgb(25, 167, 206)
     var folderCover: String = "grid"
+    var fallbackLabel: String = ""
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(70, 0, 10, 30)
+    }
 
     fun setIcon(bmp: Bitmap?) {
         bitmap = bmp; isFolder = false; folderBitmaps = emptyList(); invalidate()
@@ -213,24 +429,28 @@ class IconView(c: Context) : View(c) {
         val w = rect.width()
         when (shape) {
             "circle" -> path.addOval(rect, Path.Direction.CW)
-            "square" -> path.addRoundRect(rect, w * 0.10f, w * 0.10f, Path.Direction.CW)
+            "square" -> path.addRoundRect(rect, w * 0.16f, w * 0.16f, Path.Direction.CW)
             "teardrop" -> {
                 val r = w * 0.42f
                 val radii = floatArrayOf(r, r, r, r, r, r, w * 0.06f, w * 0.06f)
                 path.addRoundRect(rect, radii, Path.Direction.CW)
             }
-            else -> path.addRoundRect(rect, w * 0.28f, w * 0.28f, Path.Direction.CW)
+            else -> path.addRoundRect(rect, w * 0.30f, w * 0.30f, Path.Direction.CW)
         }
         return path
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val size = min(width, height).toFloat()
+        val size = min(width, height).toFloat() * 0.94f
         if (size <= 0) return
         val left = (width - size) / 2f
         val top = (height - size) / 2f
         val rect = RectF(left, top, left + size, top + size)
+        // Soft shadow under the icon.
+        val shadowRect = RectF(rect.left, rect.top + size * 0.045f,
+            rect.right, rect.bottom + size * 0.045f)
+        canvas.drawPath(shapePath(shadowRect), shadowPaint)
         if (isFolder) {
             drawFolder(canvas, rect, size)
         } else {
@@ -241,8 +461,22 @@ class IconView(c: Context) : View(c) {
                 canvas.drawBitmap(bmp, null, rect, paint)
                 canvas.restore()
             } else {
-                fillPaint.color = Color.argb(90, 140, 150, 160)
+                // Colorful initial tile, never a blank gray square.
+                val colors = intArrayOf(
+                    Color.rgb(25, 167, 206), Color.rgb(46, 160, 67),
+                    Color.rgb(240, 130, 30), Color.rgb(220, 53, 69),
+                    Color.rgb(130, 80, 220), Color.rgb(0, 150, 136))
+                val seed = fallbackLabel.hashCode()
+                fillPaint.color = colors[((seed % colors.size) + colors.size) % colors.size]
                 canvas.drawPath(shapePath(rect), fillPaint)
+                val letter = fallbackLabel.firstOrNull()?.uppercase() ?: "?"
+                textPaint.color = Color.WHITE
+                textPaint.textSize = size * 0.46f
+                textPaint.typeface = Typeface.DEFAULT_BOLD
+                textPaint.textAlign = Paint.Align.CENTER
+                val metrics = textPaint.fontMetrics
+                canvas.drawText(letter, rect.centerX(),
+                    rect.centerY() - (metrics.ascent + metrics.descent) / 2f, textPaint)
             }
         }
         drawBadge(canvas, rect, size)
@@ -263,7 +497,7 @@ class IconView(c: Context) : View(c) {
             "folder" -> {
                 fillPaint.color = accentColor
                 val body = RectF(rect.left, rect.top + size * 0.18f, rect.right, rect.bottom)
-                canvas.drawRoundRect(body, size * 0.12f, size * 0.12f, fillPaint)
+                canvas.drawRoundRect(body, size * 0.14f, size * 0.14f, fillPaint)
                 val tab = RectF(rect.left, rect.top + size * 0.08f,
                     rect.left + size * 0.48f, rect.top + size * 0.26f)
                 canvas.drawRoundRect(tab, size * 0.08f, size * 0.08f, fillPaint)
@@ -277,8 +511,7 @@ class IconView(c: Context) : View(c) {
                 return
             }
         }
-        // Default: translucent cover with a 2x2 preview grid.
-        fillPaint.color = Color.argb(110, 30, 40, 55)
+        fillPaint.color = Color.argb(120, 16, 44, 92)
         canvas.drawPath(shapePath(rect), fillPaint)
         val cell = size * 0.36f
         val gap = size * 0.08f
@@ -296,8 +529,8 @@ class IconView(c: Context) : View(c) {
 
     private fun drawBadge(canvas: Canvas, rect: RectF, size: Float) {
         if (badgeCount <= 0 || badgeStyle == "none") return
-        val cx = rect.right - size * 0.08f
-        val cy = rect.top + size * 0.08f
+        val cx = rect.right - size * 0.06f
+        val cy = rect.top + size * 0.06f
         fillPaint.color = Color.rgb(230, 40, 60)
         if (badgeStyle == "count") {
             val text = if (badgeCount > 99) "99+" else badgeCount.toString()
@@ -313,7 +546,6 @@ class IconView(c: Context) : View(c) {
             canvas.drawText(text, cx, cy - (metrics.ascent + metrics.descent) / 2f, textPaint)
         } else {
             canvas.drawCircle(cx, cy, size * 0.11f, fillPaint)
-            fillPaint.color = Color.WHITE
             canvas.drawCircle(cx, cy, size * 0.11f,
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     style = Paint.Style.STROKE
@@ -324,7 +556,7 @@ class IconView(c: Context) : View(c) {
     }
 }
 
-/** A simple analog clock face for the clock header. */
+/** A clean analog clock face for the clock header. */
 class AnalogClockView(c: Context) : View(c) {
     var faceColor: Int = Color.WHITE
     var handColor: Int = Color.WHITE
@@ -353,8 +585,11 @@ class AnalogClockView(c: Context) : View(c) {
         val cx = width / 2f
         val cy = height / 2f
         val radius = size / 2f - 4f
+        paint.style = Paint.Style.FILL
+        paint.color = Color.argb(46, 255, 255, 255)
+        canvas.drawCircle(cx, cy, radius, paint)
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = size * 0.03f
+        paint.strokeWidth = size * 0.025f
         paint.color = faceColor
         canvas.drawCircle(cx, cy, radius, paint)
         paint.strokeWidth = size * 0.02f
