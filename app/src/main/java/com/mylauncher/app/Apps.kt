@@ -56,7 +56,7 @@ object Apps {
             val pkg = ri.activityInfo.packageName
             val cls = ri.activityInfo.name
             if (pkg == c.packageName) continue
-            if (!seen.add("$pkg/$cls")) continue
+            if (!seen.add(pkg)) continue
             val label = try { ri.loadLabel(pm).toString() } catch (e: Exception) { pkg }
             val firstInstall = try {
                 0L
