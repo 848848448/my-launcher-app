@@ -271,11 +271,11 @@ object Presets {
             "Big clock with Gregorian and Hebrew date, 3 big buttons, then 3x3 pages of big icons. Made for Qin keypad phones.",
             mapOf(
                 "qinHome" to true, "cols" to 3, "rows" to 3, "drawerCols" to 3,
-                "iconSize" to 68, "textSize" to 14, "showLabels" to true,
+                "iconSize" to 54, "textSize" to 14, "showLabels" to true,
                 "dock" to false, "searchBar" to false, "clockHeader" to false,
                 "clockStyle" to "big", "hebrewDate" to true,
                 "dateFormat" to "yyyy-MM-dd EEE",
-                "bgStyle" to "gradient_blue", "theme" to "dark",
+                "bgStyle" to "wallpaper", "theme" to "dark",
                 "indicator" to "dots", "iconShape" to "squircle",
                 "drawerStyle" to "grid", "drawerButton" to true,
                 "numberKeys" to true, "badgeStyle" to "dot"
