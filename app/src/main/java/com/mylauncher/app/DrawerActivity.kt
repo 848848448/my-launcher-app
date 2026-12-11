@@ -333,7 +333,7 @@ class DrawerActivity : Activity() {
         }
         view.adapter = newAdapter
         view.selector = Ui.focusableBg(this)
-        view.isFastScrollEnabled = true
+        view.isFastScrollEnabled = false
         view.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10))
         view.clipToPadding = false
         view.setOnItemClickListener { _, _, position, _ -> onRowClick(rows[position]) }
