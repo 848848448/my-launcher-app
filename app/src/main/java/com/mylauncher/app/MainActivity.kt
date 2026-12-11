@@ -75,7 +75,7 @@ class MainActivity : Activity() {
     private val widgetHost by lazy { AppWidgetHost(this, 1024) }
     private val widgetViews = HashMap<Int, AppWidgetHostView>()
     private var scaleDetector: ScaleGestureDetector? = null
-    private var pinchHandled = false
+    private var pinchHandled = false; private var lastPrefsHash = 0; private var lastClockMinute = -1
 
     companion object {
         private const val REQ_BIND_WIDGET = 1001
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
         Thread { Apps.load(this); runOnUiThread { if (!isFinishing) rebuild() } }.start()
-        ensureDefaultLayout()
+        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()) }; ensureDefaultLayout()
         buildRoot()
         registerReceivers()
         scaleDetector = ScaleGestureDetector(this,
@@ -115,12 +115,12 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        try { widgetHost.startListening() } catch (e: Exception) { /* ignore */ }
-        if (::root.isInitialized) rebuild()
+        
+        if (::root.isInitialized) { val h = P.sp(this).all.hashCode(); val m = java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE); if (h != lastPrefsHash || m != lastClockMinute) { lastPrefsHash = h; lastClockMinute = m; rebuild() } }
     }
 
     override fun onPause() {
-        try { widgetHost.stopListening() } catch (e: Exception) { /* ignore */ }
+        
         super.onPause()
     }
 
@@ -148,11 +148,11 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_EXPORTED)
             registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_EXPORTED)
-            registerReceiver(badgeReceiver, badgeFilter, Context.RECEIVER_NOT_EXPORTED)
+            /* badges removed for speed */
         } else {
             registerReceiver(packageReceiver, packageFilter)
             registerReceiver(timeReceiver, timeFilter)
-            registerReceiver(badgeReceiver, badgeFilter)
+            /* badges removed for speed */
         }
     }
 
