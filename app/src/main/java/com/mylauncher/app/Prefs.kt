@@ -52,7 +52,7 @@ object P {
 
     val DEF_I = mapOf(
         "cols" to 4, "rows" to 5, "drawerCols" to 4,
-        "iconSize" to 56, "textSize" to 12, "dockCount" to 4,
+        "iconSize" to 48, "textSize" to 12, "dockCount" to 4,
         "accent" to Color.rgb(25, 167, 206),
         "labelColor" to Color.WHITE,
         "bgDim" to 0, "widgetHeight" to 170, "drawerTextSize" to 12
@@ -271,7 +271,7 @@ object Presets {
             "Big clock with Gregorian and Hebrew date, 3 big buttons, then 3x3 pages of big icons. Made for Qin keypad phones.",
             mapOf(
                 "qinHome" to true, "cols" to 3, "rows" to 3, "drawerCols" to 3,
-                "iconSize" to 54, "textSize" to 14, "showLabels" to true,
+                "iconSize" to 68, "textSize" to 14, "showLabels" to true,
                 "dock" to false, "searchBar" to false, "clockHeader" to false,
                 "clockStyle" to "big", "hebrewDate" to true,
                 "dateFormat" to "yyyy-MM-dd EEE",
@@ -286,7 +286,7 @@ object Presets {
             "The familiar phone layout: 4x5 grid, dock, swipe up for all apps.",
             mapOf(
                 "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
-                "iconSize" to 56, "textSize" to 12, "showLabels" to true,
+                "iconSize" to 48, "textSize" to 12, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to true,
                 "searchPos" to "bottom", "clockHeader" to true,
                 "clockStyle" to "digital", "hebrewDate" to false,
@@ -299,7 +299,7 @@ object Presets {
             "5x5 grid, round icons, search bar at the bottom, clock at a glance.",
             mapOf(
                 "qinHome" to false, "cols" to 5, "rows" to 5, "drawerCols" to 5,
-                "iconSize" to 52, "textSize" to 11, "showLabels" to true,
+                "iconSize" to 44, "textSize" to 11, "showLabels" to true,
                 "dock" to true, "dockCount" to 5, "searchBar" to true,
                 "searchPos" to "bottom", "clockHeader" to true,
                 "clockStyle" to "minimal", "bgStyle" to "wallpaper",
@@ -312,7 +312,7 @@ object Presets {
             "4x5 grid, squircle icons, dock with an apps button, search on top.",
             mapOf(
                 "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
-                "iconSize" to 58, "textSize" to 12, "showLabels" to true,
+                "iconSize" to 50, "textSize" to 12, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to true,
                 "searchPos" to "top", "clockHeader" to false,
                 "bgStyle" to "wallpaper", "iconShape" to "squircle",
@@ -375,7 +375,7 @@ object Presets {
             "Dark gradient, teardrop icons, analog clock, no labels in the dock.",
             mapOf(
                 "qinHome" to false, "cols" to 4, "rows" to 5, "drawerCols" to 4,
-                "iconSize" to 56, "textSize" to 11, "showLabels" to true,
+                "iconSize" to 48, "textSize" to 11, "showLabels" to true,
                 "dock" to true, "dockCount" to 4, "searchBar" to false,
                 "clockHeader" to true, "clockStyle" to "analog",
                 "bgStyle" to "gradient_purple", "theme" to "dark",
