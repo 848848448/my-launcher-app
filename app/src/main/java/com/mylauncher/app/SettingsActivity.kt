@@ -351,7 +351,7 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun  {
+    private fun buildGestures() {
         section("gestures", "Gestures and secret triggers")
         column.addView(Ui.label(this,
             "Touch gestures work on the home screen in every layout, including Qin. " +
@@ -519,7 +519,7 @@ class SettingsActivity : PanelActivity() {
             13f, Ui.subText(this)))
     }
 
-    private fun  {
+    private fun buildBackup() {
         section("backup", "Backup and restore")
         row("Export setup to a file", "layout, dock, folders and all settings") {
             try {
