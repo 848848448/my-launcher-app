@@ -646,7 +646,7 @@ object Extras {
 }
 
 /** Hidden space / extra apps panel. */
-class HiddenActivity : Activity() {
+abstract class PanelActivity : Activity() { private var panelDownX = 0f; private var panelDownY = 0f; private var panelDownAt = 0L; override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); overridePendingTransition(R.anim.panel_in, R.anim.fade_scale_out) } fun finishPanel() { finish(); overridePendingTransition(R.anim.fade_scale_in, R.anim.panel_out) } override fun onBackPressed() { finishPanel() } override fun dispatchTouchEvent(event: MotionEvent): Boolean { when (event.actionMasked) { MotionEvent.ACTION_DOWN -> { panelDownX = event.rawX; panelDownY = event.rawY; panelDownAt = System.currentTimeMillis() } MotionEvent.ACTION_UP -> { val dx = event.rawX - panelDownX; val dy = event.rawY - panelDownY; val threshold = Ui.dp(this, 48).toFloat(); val sw = resources.displayMetrics.widthPixels; val sh = resources.displayMetrics.heightPixels; val quick = System.currentTimeMillis() - panelDownAt < 1200; val edgeClose = (panelDownX < Ui.dp(this, 36) && dx > threshold) || (panelDownX > sw - Ui.dp(this, 36) && dx < -threshold); val bottomClose = panelDownY > sh - Ui.dp(this, 56) && dy < -threshold; val topClose = panelDownY < Ui.dp(this, 120) && dy > threshold && dy > abs(dx); if (quick && (edgeClose || bottomClose || topClose)) { finishPanel(); return true } } }; return super.dispatchTouchEvent(event) } } class HiddenActivity : PanelActivity() {
     private var mode = "hidden"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -663,7 +663,7 @@ class HiddenActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(Ui.surface(this))
+        root.background = Ui.panelBackground(this)
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val topPad = (if (id > 0) resources.getDimensionPixelSize(id)
             else Ui.dp(this, 24)) + Ui.dp(this, 14)
@@ -762,7 +762,7 @@ class HiddenActivity : Activity() {
  *  music, timer, agenda, clipboard and shortcuts. Android does not let
  *  apps toggle Wi-Fi/Bluetooth directly anymore, so those open the system
  *  panels - the honest route. */
-class QuickPanelActivity : Activity() {
+class QuickPanelActivity : PanelActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
@@ -770,7 +770,7 @@ class QuickPanelActivity : Activity() {
 
     private fun buildUi() {
         val scroll = ScrollView(this)
-        scroll.setBackgroundColor(Ui.surface(this))
+        scroll.background = Ui.panelBackground(this)
         val column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
@@ -945,14 +945,14 @@ class QuickPanelActivity : Activity() {
 
 /** Draw-a-letter secret gesture pad. Recognition compares the drawn stroke
  *  with letter templates (L, C, O, S, V, Z, I) by shape. */
-class DrawLetterActivity : Activity() {
+class DrawLetterActivity : PanelActivity() {
     private lateinit var pad: LetterPadView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(Ui.surface(this))
+        root.background = Ui.panelBackground(this)
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val topPad = (if (id > 0) resources.getDimensionPixelSize(id)
             else Ui.dp(this, 24)) + Ui.dp(this, 14)
