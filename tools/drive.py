@@ -149,7 +149,7 @@ def main():
     # First run and default home.
     home()
     shot("01-first-run")
-    tap_text("Continue", scrolls=0)
+    tap_text("KEEP CLASSIC", scrolls=0); shot("01b-make-default"); tap_text("LATER", scrolls=0)
     shot("02-home-default")
     swipe_frac(0.85, 0.5, 0.15, 0.5, 300)
     shot("03-home-page-swipe-left")
@@ -251,7 +251,7 @@ def main():
     shot("30-settings-main-mid")
     swipe_frac(0.5, 0.8, 0.5, 0.3, 300)
     shot("31-settings-main-bottom")
-    sections = ["presets", "home", "drawer", "dock", "icons",
+    sections = ["presets", "home", "dock", "drawer", "gestures",
                 "wallpaper", "gestures", "hidden", "profiles",
                 "backup", "about"]
     for index, section in enumerate(sections):
