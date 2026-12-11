@@ -198,8 +198,8 @@ class MainActivity : Activity() {
         return P.i(this, "cols").coerceIn(1, 8) to P.i(this, "rows").coerceIn(1, 10)
     }
 
-    private fun normalizePages() {
-        if (pages.isEmpty()) pages.add(mutableListOf())
+    private fun fillQinPagesIfNeeded() { if (!P.b(this, "qinHome") || P.b(this, "qinFilledV101")) return; val hidden = P.hidden(this); val placed = HashSet<String>(); for (page in pages) for (item in page) if (item != null) placed.add(item.pkg); for (item in dock) if (item != null) placed.add(item.pkg); for (item in qinButtons) placed.add(item.pkg); val existing = pages.flatMap { it }.filterNotNull().filter { it.pkg !in hidden }; val common = Apps.findCommonApps(this); val commonPkgs = common.map { it.pkg }.toSet(); val rest = Apps.load(this).filter { it.pkg !in placed && it.pkg !in hidden && it.pkg != packageName }; val ordered = (common.filter { it.pkg !in placed && it.pkg !in hidden } + rest.filter { it.pkg !in commonPkgs }).map { it.toItem() }; val all = existing + ordered; if (all.isNotEmpty()) { pages = all.chunked(9).map { chunk -> val page = chunk.map { it as Item? }.toMutableList(); while (page.size < 9) page.add(null); page }.toMutableList(); if (currentPage >= pages.size) currentPage = 0; saveLayout() }; P.putB(this, "qinFilledV101", true) } private fun removeEmptyPages() { val kept = pages.filter { page -> page.any { it != null } }; if (kept.isNotEmpty() && kept.size != pages.size) { pages = kept.toMutableList(); if (currentPage >= pages.size) currentPage = pages.size - 1; saveLayout() } } private fun showEdgePill(left: Boolean, progress: Float, y: Float) { if (!::root.isInitialized) return; var pill = edgePill; if (pill == null) { pill = View(this); pill.background = Ui.rounded(Color.argb(220, 255, 255, 255), 14f, this); Ui.elevate(pill, this, 8f); root.addView(pill, FrameLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 64))); edgePill = pill }; val p = progress.coerceIn(0f, 1f); pill.alpha = 0.35f + 0.65f * p; pill.scaleX = 0.5f + 0.7f * p; pill.scaleY = 0.7f + 0.5f * p; pill.translationX = if (left) -Ui.dp(this, 14) + Ui.dp(this, 30) * p else root.width - Ui.dp(this, 14) - Ui.dp(this, 30) * p; pill.translationY = (y - Ui.dp(this, 32)).coerceIn(Ui.dp(this, 24).toFloat(), (root.height - Ui.dp(this, 96)).toFloat().coerceAtLeast(Ui.dp(this, 24).toFloat())) } private fun hideEdgePill() { edgePill?.animate()?.alpha(0f)?.scaleX(0.4f)?.setDuration(160)?.withEndAction { edgePill?.let { root.removeView(it) }; edgePill = null }?.start() } private fun normalizePages() { removeEmptyPages();
+        if (pages.isEmpty()) // Qin pages are full of real apps, never empty
         var index = 0
         while (index < pages.size) {
             val (cols, rows) = pageGrid(index)
@@ -265,7 +265,7 @@ class MainActivity : Activity() {
                 Apps.findMessages(this), Apps.findPhone(this), Apps.findBrowser(this)
             ).distinctBy { it.pkg }
             for (app in candidates.take(12)) first.add(app.toItem())
-            pages = mutableListOf(first, mutableListOf())
+            pages = mutableListOf(first)
         }
         if (dock.isEmpty()) {
             dock = listOfNotNull(
@@ -276,7 +276,7 @@ class MainActivity : Activity() {
         if (qinButtons.isEmpty()) {
             qinButtons = mutableListOf()
             Apps.findMessages(this)?.let { qinButtons.add(it.toItem()) }
-                ?: qinButtons.add(Item.app("special:calllog", "", "Messages"))
+                ?: qinButtons.add(Item.app("special:messages", "", "Messages"))
             qinButtons.add(Item.app("special:calllog", "", "Call History"))
             Apps.findContacts(this)?.let { qinButtons.add(it.toItem()) }
                 ?: qinButtons.add(Item.app("special:contacts", "", "Contacts"))
@@ -381,7 +381,7 @@ class MainActivity : Activity() {
 
     fun rebuild() {
         if (!::content.isInitialized) return
-        val focusedTag = currentFocus?.tag as? Loc
+        val focusedTag = currentFocus?.tag as? Loc; loadLayout(); fillQinPagesIfNeeded()
         loadLayout()
         applyWindowAndBackground()
         content.removeAllViews()
@@ -701,11 +701,11 @@ class MainActivity : Activity() {
         holder.setPadding(Ui.dp(this, 8), Ui.dp(this, 18), Ui.dp(this, 8), Ui.dp(this, 8))
         val smallScreen = resources.configuration.screenWidthDp in 1..340
         val clock = Ui.label(this, timeText(true),
-            if (smallScreen) 54f else 76f, headerColor(), bold = true)
+            if (smallScreen) 68f else 96f, headerColor(), bold = true)
         clock.gravity = Gravity.CENTER
         clock.isFocusable = true
         clock.background = Ui.focusableBg(this)
-        clock.setOnClickListener { openClockApp() }
+        clock.typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD); clock.setShadowLayer(8f, 0f, 3f, Color.argb(130, 0, 0, 0)); clock.setOnClickListener { openClockApp() }
         holder.addView(clock)
         val gregorian = try {
             SimpleDateFormat(P.s(this, "dateFormat"), Locale.getDefault())
@@ -719,12 +719,12 @@ class MainActivity : Activity() {
         dateLabel.gravity = Gravity.CENTER
         dateLabel.isFocusable = true
         dateLabel.background = Ui.focusableBg(this)
-        dateLabel.setOnClickListener { openCalendarApp() }
+        dateLabel.setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0)); dateLabel.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 2)); dateLabel.setOnClickListener { openCalendarApp() }
         holder.addView(dateLabel)
         if (P.b(this, "hebrewDate")) {
             val hebrew = Ui.label(this, HebrewDate.format(Calendar.getInstance()),
                 if (smallScreen) 18f else 22f, headerColor())
-            hebrew.gravity = Gravity.CENTER
+            hebrew.gravity = Gravity.CENTER; hebrew.setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
             holder.addView(hebrew)
         }
         if (P.b(this, "batteryHeader")) {
@@ -744,11 +744,11 @@ class MainActivity : Activity() {
             val item = qinButtons.getOrNull(index)
                 ?: Item.app("special:settings", "", "Settings")
             val cell = buildCell(item, Loc("qin", slot = index),
-                iconDp = if (smallScreen) 44 else 54,
+                iconDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density * 0.22f).toInt().coerceIn(48, 76),
                 labelSize = if (smallScreen) 14f else 16f,
                 showLabel = true, bigButton = true)
             val params = LinearLayout.LayoutParams(0,
-                Ui.dp(this, if (smallScreen) 104 else 124), 1f)
+                Ui.dp(this, if (smallScreen) 122 else 142), 1f)
             params.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0)
             buttons.addView(cell, params)
         }
@@ -762,7 +762,7 @@ class MainActivity : Activity() {
     private fun buildGridPage(pageIndex: Int): View {
         val (cols, rows) = pageGrid(pageIndex)
         val page = pages.getOrNull(pageIndex) ?: mutableListOf()
-        val grid = LinearLayout(this)
+        val grid = LinearLayout(this); grid.setPadding(Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 12))
         grid.orientation = LinearLayout.VERTICAL
         for (row in 0 until rows) {
             val rowView = LinearLayout(this)
@@ -771,7 +771,7 @@ class MainActivity : Activity() {
                 val slot = row * cols + col
                 val item = page.getOrNull(slot)
                 val cell = buildCell(item, Loc("home", pageIndex, slot),
-                    iconDp = P.i(this, "iconSize"),
+                    iconDp = if (P.b(this, "qinHome")) (resources.displayMetrics.widthPixels / resources.displayMetrics.density * 0.22f).toInt().coerceIn(48, 76) else P.i(this, "iconSize"),
                     labelSize = P.i(this, "textSize").toFloat(),
                     showLabel = P.b(this, "showLabels"), bigButton = false)
                 rowView.addView(cell, LinearLayout.LayoutParams(0,
@@ -833,7 +833,7 @@ class MainActivity : Activity() {
         cell.isClickable = true
         cell.isLongClickable = true
         cell.background = if (bigButton) Ui.focusableBg(this,
-            Color.argb(90, 25, 40, 65), 20f) else Ui.focusableBg(this)
+            Color.TRANSPARENT, 20f) else Ui.focusableBg(this)
         val column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER
@@ -867,7 +867,7 @@ class MainActivity : Activity() {
             val label = Ui.label(this, labelText, labelSize, labelColor(),
                 bold = bigButton)
             label.gravity = Gravity.CENTER
-            label.maxLines = 2
+            label.maxLines = if (P.b(this, "qinHome")) 1 else 2; label.setPadding(Ui.dp(this, 2), Ui.dp(this, 5), Ui.dp(this, 2), 0)
             label.ellipsize = android.text.TextUtils.TruncateAt.END
             if (onDarkBackground()) label.setShadowLayer(3f, 0f, 1f, Color.BLACK)
             column.addView(label, LinearLayout.LayoutParams(
@@ -877,7 +877,7 @@ class MainActivity : Activity() {
         cell.addView(column, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
-        cell.setOnClickListener { onItemClick(item, loc) }
+        cell.setOnClickListener { if (System.currentTimeMillis() >= suppressClickUntil) onItemClick(item, loc) }
         cell.setOnLongClickListener { startItemDrag(cell, item, loc); true }
         attachSecondarySwipe(cell, item)
         return cell
@@ -900,10 +900,10 @@ class MainActivity : Activity() {
         cell.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downY = event.rawY; downX = event.rawX; false
+                    downY = event.rawY; downX = event.rawX; cell.animate().scaleX(0.90f).scaleY(0.90f).setDuration(90).start(); false
                 }
                 MotionEvent.ACTION_UP -> {
-                    val dy = downY - event.rawY
+                    cell.animate().scaleX(1f).scaleY(1f).setDuration(180).start(); val dy = downY - event.rawY
                     val dx = abs(event.rawX - downX)
                     val secondary = P.map(this, "secondaryApps")[item.pkg]
                     if (!secondary.isNullOrEmpty() && dy > Ui.dp(this, 42) &&
@@ -1443,7 +1443,7 @@ class MainActivity : Activity() {
         options.add("Layout presets" to { showPresetPicker() })
         options.add("Launcher settings" to { openSettings(null) })
         options.add("Add page" to {
-            pages.add(mutableListOf()); normalizePages(); saveLayout()
+            // Qin pages are full of real apps, never empty; normalizePages(); saveLayout()
             goToPage(totalPages() - 1)
         })
         if (!isQinPage(currentPage) && pages.size > 1) {
@@ -1524,8 +1524,8 @@ class MainActivity : Activity() {
 
     private fun applyPreset(preset: Preset) {
         Presets.apply(this, preset)
-        if (preset.name == "Qin" && pages.size < 2) {
-            pages.add(mutableListOf())
+        if (preset.name == "Qin") { P.putB(this, "qinFilledV101", false); loadLayout(); fillQinPagesIfNeeded()
+            // Qin pages are full of real apps, never empty
         }
         normalizePages()
         saveLayout()
@@ -1638,9 +1638,9 @@ class MainActivity : Activity() {
     private var downTime = 0L
     private var lastTapTime = 0L
     private var lastTapX = 0f
-    private var lastTapY = 0f
+    private var lastTapY = 0f; private var pageDragging = false; private var pageDragDx = 0f; private var edgePill: View? = null; private var suppressClickUntil = 0L
 
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean { if (event.actionMasked == MotionEvent.ACTION_MOVE) { val mdx = event.rawX - downX; val mdy = event.rawY - downY; val sw = resources.displayMetrics.widthPixels; if (P.b(this, "edgeBack") && downX < Ui.dp(this, 36) && mdx > 0) showEdgePill(true, mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (P.b(this, "edgeBack") && downX > sw - Ui.dp(this, 36) && mdx < 0) showEdgePill(false, -mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (!dragActive && abs(mdx) > Ui.dp(this, 14) && abs(mdx) > abs(mdy) * 1.2f && ::pageContainer.isInitialized) { pageDragging = true; var resisted = mdx; if ((currentPage <= 0 && mdx > 0) || (currentPage >= totalPages() - 1 && mdx < 0)) resisted = mdx * 0.35f; pageDragDx = resisted; pageContainer.translationX = resisted; val progress = (abs(resisted) / pageContainer.width.coerceAtLeast(1)).coerceIn(0f, 1f); pageContainer.alpha = 1f - 0.25f * progress; val scale = 1f - 0.03f * progress; pageContainer.scaleX = scale; pageContainer.scaleY = scale } }; if (event.actionMasked == MotionEvent.ACTION_CANCEL) { hideEdgePill(); if (::pageContainer.isInitialized) pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start(); pageDragging = false; pageDragDx = 0f };
         if (Extras.onHomeTouch(this, event)) return true; scaleDetector?.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -1652,13 +1652,13 @@ class MainActivity : Activity() {
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
                 val duration = now - downTime
-                val threshold = Ui.dp(this, 72).toFloat()
+                val threshold = Ui.dp(this, 48).toFloat()
                 val screenWidth = resources.displayMetrics.widthPixels
                 val screenHeight = resources.displayMetrics.heightPixels
                 val fromBottomEdge = downY > screenHeight - Ui.dp(this, 36)
-                val fromLeftEdge = downX < Ui.dp(this, 28)
+                val fromLeftEdge = downX < Ui.dp(this, 36)
                 val fromRightEdge = downX > screenWidth - Ui.dp(this, 28)
-                val secondaryRecent = now - secondaryLaunchedAt < 400
+                hideEdgePill(); if (pageDragging && abs(dx) < Ui.dp(this, 48) && ::pageContainer.isInitialized) { pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(android.view.animation.DecelerateInterpolator()).start(); pageDragging = false; pageDragDx = 0f }; if (pageDragging) suppressClickUntil = now + 350; val secondaryRecent = now - secondaryLaunchedAt < 400
                 if (!dragActive && !secondaryRecent && duration < 700) {
                     when {
                         // Edge swipe = Back, where the launcher controls it.
