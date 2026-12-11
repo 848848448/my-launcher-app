@@ -149,7 +149,7 @@ def main():
     # First run and default home.
     home()
     shot("01-first-run")
-    tap_text("KEEP CLASSIC", scrolls=0); shot("01b-make-default"); tap_text("LATER", scrolls=0)
+    time.sleep(2); tap_text("KEEP CLASSIC", scrolls=0) or tap_frac(0.34, 0.79); shot("01b-make-default"); tap_text("LATER", scrolls=0) or tap_frac(0.34, 0.79)
     shot("02-home-default")
     swipe_frac(0.85, 0.5, 0.15, 0.5, 300)
     shot("03-home-page-swipe-left")
