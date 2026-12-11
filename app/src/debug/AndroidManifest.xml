@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: lets the screenshot driver open every screen
+     with adb. Release builds keep these activities non-exported. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name=".SettingsActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".DrawerActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".HiddenActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".QuickPanelActivity" android:exported="true" tools:replace="android:exported" />
+        <activity android:name=".DrawLetterActivity" android:exported="true" tools:replace="android:exported" />
+    </application>
+</manifest>
