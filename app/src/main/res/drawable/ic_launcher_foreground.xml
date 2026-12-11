@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A simple home roof over a 2x2 app grid. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,18 L88,46 L80,46 L80,40 L54,20 L28,40 L28,46 L20,46 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M30,52 h20 v20 h-20 Z" />
+    <path android:fillColor="#BFE3FF" android:pathData="M58,52 h20 v20 h-20 Z" />
+    <path android:fillColor="#BFE3FF" android:pathData="M30,78 h20 v14 h-20 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M58,78 h20 v14 h-20 Z" />
+</vector>
