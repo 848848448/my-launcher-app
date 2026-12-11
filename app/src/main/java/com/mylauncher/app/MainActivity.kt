@@ -839,7 +839,7 @@ class MainActivity : Activity() {
         column.gravity = Gravity.CENTER
         column.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4))
         val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
-        val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.55f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
+        val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.46f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
         iconView.shape = P.s(this, "iconShape")
         iconView.accentColor = Ui.accent(this)
