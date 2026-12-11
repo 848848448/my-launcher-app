@@ -446,8 +446,8 @@ object Extras {
                             onOk()
                         }
                         override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
-                            if (errorCode != android.hardware.biometrics.BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                                errorCode != android.hardware.biometrics.BiometricPrompt.ERROR_USER_CANCELED) {
+                            if (errorCode != 13 &&
+                                errorCode != 10 && errorCode != 5) {
                                 askAppLockPin(activity, appName, pinHash, onOk)
                             }
                         }
