@@ -45,7 +45,7 @@
             android:clearTaskOnLaunch="true"
             android:stateNotNeeded="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize|stateHidden">
             <!-- The real HOME launcher entry: pressing Home returns here. -->
             <intent-filter android:priority="1">
                 <action android:name="android.intent.action.MAIN" />
@@ -67,7 +67,7 @@
             android:theme="@style/SettingsTheme"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" />
 
-        <activity android:name=".DrawerActivity" android:exported="false" android:label="All apps" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".HiddenActivity" android:exported="false" android:label="Hidden space" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".QuickPanelActivity" android:exported="false" android:label="Quick settings" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".DrawLetterActivity" android:exported="false" android:label="Draw a letter" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <!-- Optional notification badges (dot / count). Off until the user
+        <activity android:name=".DrawerActivity" android:exported="false" android:label="All apps" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize|stateHidden" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".HiddenActivity" android:exported="false" android:label="Hidden space" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".QuickPanelActivity" android:exported="false" android:label="Quick settings" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <activity android:name=".DrawLetterActivity" android:exported="false" android:label="Draw a letter" android:theme="@style/SettingsTheme" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density|fontScale" /> <!-- Optional notification badges (dot / count). Off until the user
              grants notification access in system settings. -->
         <service
             android:name=".BadgeListenerService"
