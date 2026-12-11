@@ -386,13 +386,13 @@ class MainActivity : Activity() {
         applyWindowAndBackground()
         content.removeAllViews()
         val qinPage = isQinPage(currentPage)
-        if (!qinPage && P.b(this, "searchBar") && P.s(this, "searchPos") == "top") {
+        if (false && P.s(this, "searchPos") == "top") {
             content.addView(buildSearchBar())
         }
-        if (!qinPage && P.b(this, "clockHeader") && P.s(this, "clockStyle") != "none") {
+        if (false && P.s(this, "clockStyle") != "none") {
             content.addView(buildHeader())
         }
-        if (!qinPage) buildWidgetArea()?.let { content.addView(it) }
+        if (false) buildWidgetArea()?.let { content.addView(it) }
         pageContainer = FrameLayout(this)
         pageContainer.isLongClickable = true
         pageContainer.setOnLongClickListener { Extras.longPressEmpty(this) { showEmptyMenu() }; true }
@@ -403,10 +403,10 @@ class MainActivity : Activity() {
         content.addView(pageContainer, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         content.addView(buildIndicator())
-        if (!qinPage && P.b(this, "searchBar") && P.s(this, "searchPos") == "bottom") {
+        if (false && P.s(this, "searchPos") == "bottom") {
             content.addView(buildSearchBar())
         }
-        if (!qinPage && P.b(this, "dock")) content.addView(buildDock())
+        if (false) content.addView(buildDock())
         restoreFocus(focusedTag)
     }
 
@@ -445,7 +445,7 @@ class MainActivity : Activity() {
         currentPage = target
         rebuild()
         if (!animate) return
-        when (P.s(this, "pageTransition")) {
+        pageContainer.animate().cancel(); pageContainer.translationX = 0f; pageContainer.alpha = 1f; pageContainer.rotationY = 0f; when ("none") {
             "fade" -> {
                 pageContainer.alpha = 0f
                 pageContainer.animate().alpha(1f).setDuration(220).start()
@@ -878,7 +878,7 @@ class MainActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
         cell.setOnClickListener { if (System.currentTimeMillis() >= suppressClickUntil) onItemClick(item, loc) }
-        cell.setOnLongClickListener { startItemDrag(cell, item, loc); true }
+        cell.setOnLongClickListener { showItemMenu(item, loc); true }
         attachSecondarySwipe(cell, item)
         return cell
     }
