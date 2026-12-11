@@ -413,7 +413,7 @@ class MainActivity : Activity() {
     private fun restoreFocus(tag: Loc?) {
         if (tag == null) return
         root.post {
-            val target = findViewWithTag<View>(tag) ?: findFirstFocusable(content)
+            val target = findViewWithTag(root, tag) ?: findFirstFocusable(content)
             target?.requestFocus()
         }
     }
