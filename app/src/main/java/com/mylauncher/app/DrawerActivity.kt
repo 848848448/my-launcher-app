@@ -163,7 +163,7 @@ class DrawerActivity : Activity() {
         listHolder = FrameLayout(this)
         contentRow.addView(listHolder, LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        contentRow.addView(buildLetterBar())
+        // Qin only: no alphabet rail
         root.addView(contentRow, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
@@ -234,14 +234,14 @@ class DrawerActivity : Activity() {
                     }
                 }
             }
-            if (P.b(this, "searchSettings")) {
+            if (false) {
                 for ((title, section) in settingEntries) {
                     if (title.lowercase().contains(query)) {
                         newRows.add(DrawerRow.Setting(title, section))
                     }
                 }
             }
-            if (P.b(this, "searchFiles")) { val hasFileAccess = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED || (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED); if (!hasFileAccess) newRows.add(DrawerRow.FileRow("Allow file search", "", "")) else try { val filesUri = android.provider.MediaStore.Files.getContentUri("external"); val cursor = contentResolver.query(filesUri, arrayOf(android.provider.MediaStore.Files.FileColumns._ID, android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, android.provider.MediaStore.Files.FileColumns.MIME_TYPE), android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ?", arrayOf("%$query%"), android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC"); cursor?.use { var count = 0; while (it.moveToNext() && count < 8) { val name = it.getString(1) ?: continue; val mime = it.getString(2) ?: "*/*"; newRows.add(DrawerRow.FileRow(name, Uri.withAppendedPath(filesUri, it.getLong(0).toString()).toString(), mime)); count++ } } } catch (e: Exception) { } }; if (P.b(this, "searchContacts")) {
+            if (false) { val hasFileAccess = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED || (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED); if (!hasFileAccess) newRows.add(DrawerRow.FileRow("Allow file search", "", "")) else try { val filesUri = android.provider.MediaStore.Files.getContentUri("external"); val cursor = contentResolver.query(filesUri, arrayOf(android.provider.MediaStore.Files.FileColumns._ID, android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, android.provider.MediaStore.Files.FileColumns.MIME_TYPE), android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ?", arrayOf("%$query%"), android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC"); cursor?.use { var count = 0; while (it.moveToNext() && count < 8) { val name = it.getString(1) ?: continue; val mime = it.getString(2) ?: "*/*"; newRows.add(DrawerRow.FileRow(name, Uri.withAppendedPath(filesUri, it.getLong(0).toString()).toString(), mime)); count++ } } } catch (e: Exception) { } }; if (P.b(this, "searchContacts")) {
                 if (hasContactsPermission()) {
                     for ((name, number) in searchContacts(query)) {
                         newRows.add(DrawerRow.Contact(name, number))
@@ -260,11 +260,11 @@ class DrawerActivity : Activity() {
         rowsHolder.removeAllViews()
         val query = searchBox.text.toString().trim()
         if (query.isNotEmpty()) return
-        if (P.b(this, "recentRow")) {
+        if (false) {
             val recents = P.recents(this).mapNotNull { Apps.byPkg(this, it) }
             if (recents.isNotEmpty()) rowsHolder.addView(appRow("Recent", recents))
         }
-        if (P.b(this, "frequentRow")) {
+        if (false) {
             val counts = P.map(this, "launchCounts")
             val frequent = Apps.load(this)
                 .filter { (counts[it.pkg]?.toIntOrNull() ?: 0) > 0 }
@@ -438,17 +438,17 @@ class DrawerActivity : Activity() {
     private fun showAppMenu(app: AppInfo) {
         val options = mutableListOf<Pair<String, () -> Unit>>()
         options.add("Open" to { launchAndFinish(app) })
-        options.add("Add to home screen" to { addToHome(app.toItem()) })
-        options.add("Add to dock" to { addToDock(app.toItem()) })
+        if (false) options.add("Add to home screen" to { addToHome(app.toItem()) })
+        if (false) options.add("Add to dock" to { addToDock(app.toItem()) })
         options.add("App info" to { Apps.openAppInfo(this, app.pkg) })
         options.add("Uninstall" to { Apps.uninstall(this, app.pkg) })
-        for (shortcut in Apps.shortcuts(this, app.pkg).take(4)) {
+        for (shortcut in Apps.shortcuts(this, app.pkg).take(0)) {
             val label = shortcut.shortLabel?.toString() ?: "Shortcut"
             options.add("Shortcut: $label" to {
                 Apps.startShortcut(this, shortcut); finish()
             })
         }
-        options.add("Rename" to {
+        if (false) options.add("Rename" to {
             Ui.input(this, "Rename", "New name",
                 Apps.displayLabel(this, app.toItem())) { name ->
                 if (name.isEmpty()) P.mapPut(this, "renames", app.pkg, null)
