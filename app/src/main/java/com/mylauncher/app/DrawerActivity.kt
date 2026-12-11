@@ -32,7 +32,7 @@ sealed class DrawerRow {
     data class App(val info: AppInfo) : DrawerRow()
     data class Setting(val title: String, val section: String) : DrawerRow()
     data class Contact(val name: String, val number: String) : DrawerRow()
-    object AllowContacts : DrawerRow()
+    data class FileRow(val name: String, val uri: String, val mime: String) : DrawerRow(); object AllowContacts : DrawerRow()
 }
 
 /**
@@ -241,7 +241,7 @@ class DrawerActivity : Activity() {
                     }
                 }
             }
-            if (P.b(this, "searchContacts")) {
+            if (P.b(this, "searchFiles")) { val hasFileAccess = checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED || (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED); if (!hasFileAccess) newRows.add(DrawerRow.FileRow("Allow file search", "", "")) else try { val filesUri = android.provider.MediaStore.Files.getContentUri("external"); val cursor = contentResolver.query(filesUri, arrayOf(android.provider.MediaStore.Files.FileColumns._ID, android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME, android.provider.MediaStore.Files.FileColumns.MIME_TYPE), android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME + " LIKE ?", arrayOf("%$query%"), android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED + " DESC"); cursor?.use { var count = 0; while (it.moveToNext() && count < 8) { val name = it.getString(1) ?: continue; val mime = it.getString(2) ?: "*/*"; newRows.add(DrawerRow.FileRow(name, Uri.withAppendedPath(filesUri, it.getLong(0).toString()).toString(), mime)); count++ } } } catch (e: Exception) { } }; if (P.b(this, "searchContacts")) {
                 if (hasContactsPermission()) {
                     for ((name, number) in searchContacts(query)) {
                         newRows.add(DrawerRow.Contact(name, number))
@@ -358,7 +358,7 @@ class DrawerActivity : Activity() {
                 is DrawerRow.App -> appCell(row.info)
                 is DrawerRow.Setting -> textCell("Setting: ${row.title}", "Launcher Settings")
                 is DrawerRow.Contact -> textCell(row.name, row.number)
-                DrawerRow.AllowContacts -> textCell("Allow contacts search",
+                is DrawerRow.FileRow -> textCell(row.name, "File"); DrawerRow.AllowContacts -> textCell("Allow contacts search",
                     "Tap to allow My Launcher to search your contacts")
             }
         }
@@ -426,11 +426,11 @@ class DrawerActivity : Activity() {
                         Uri.parse("tel:${row.number}")))
                 } catch (e: Exception) { /* ignore */ }
             }
-            DrawerRow.AllowContacts -> requestContactsPermission()
+            is DrawerRow.FileRow -> { if (row.uri.isEmpty()) { if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO), 2003) else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 2003) } else try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(row.uri), row.mime.ifEmpty { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } catch (e: Exception) { Ui.toast(this, "No app can open this file") } }; DrawerRow.AllowContacts -> requestContactsPermission()
         }
     }
 
-    private fun launchAndFinish(app: AppInfo) {
+    private fun launchAndFinish(app: AppInfo) { Extras.checkAppLock(this, app.pkg) { Apps.launch(this, app.toItem()); finish() } } private fun unusedLaunch(app: AppInfo) {
         Apps.launch(this, app.toItem())
         finish()
     }
