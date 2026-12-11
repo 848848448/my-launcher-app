@@ -469,7 +469,7 @@ class MainActivity : Activity() {
     private fun timeText(big: Boolean): String {
         val pattern = when {
             DateFormat.is24HourFormat(this) -> "HH:mm"
-            big -> "h:mm a"
+            big -> "h:mm"
             else -> "h:mm"
         }
         return SimpleDateFormat(pattern, Locale.getDefault()).format(Calendar.getInstance().time)
