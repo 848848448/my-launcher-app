@@ -37,7 +37,7 @@ data class AppInfo(
  * APIs only, so it stays light on low-RAM phones.
  */
 object Apps {
-    private var cache: List<AppInfo>? = null
+    @Volatile private var cache: List<AppInfo>? = null
     private val iconCache = LruCache<String, Bitmap>(120)
     private var iconPackMap: Map<String, String>? = null
     private var iconPackLoadedFor: String? = null
@@ -58,10 +58,7 @@ object Apps {
             if (pkg == c.packageName) continue
             if (!seen.add(pkg)) continue
             val label = try { ri.loadLabel(pm).toString() } catch (e: Exception) { pkg }
-            val firstInstall = try {
-                0L
-            } catch (e: Exception) { 0L }
-            out.add(AppInfo(pkg, cls, label, firstInstall))
+            out.add(AppInfo(pkg, cls, label))
         }
         out.sortBy { it.label.lowercase() }
         cache = out
@@ -187,15 +184,21 @@ object Apps {
     fun launchPkg(c: Context, pkg: String, cls: String = ""): Boolean {
         try {
             when (pkg) {
+                "special:messages" -> {
+                    if (openDefaultApp(c, Intent(Intent.ACTION_MAIN)
+                            .addCategory(Intent.CATEGORY_APP_MESSAGING),
+                            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")))) return true
+                    return showLaunchError(c)
+                }
                 "special:calllog" -> {
-                    val intent = Intent(Intent.ACTION_VIEW)
-                        .setData(Uri.parse("content://call_log/calls"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    c.startActivity(intent); return true
+                    if (openDefaultApp(c, Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(Uri.parse("content://call_log/calls"), "vnd.android.cursor.dir/calls"))) return true
+                    Toast.makeText(c, "Call history isn’t available directly. Opening Phone.",
+                        Toast.LENGTH_SHORT).show()
+                    return openDefaultApp(c, Intent(Intent.ACTION_DIAL)) || showLaunchError(c)
                 }
                 "special:dialer" -> {
-                    c.startActivity(Intent(Intent.ACTION_DIAL)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true
+                    return openDefaultApp(c, Intent(Intent.ACTION_DIAL)) || showLaunchError(c)
                 }
                 "special:camera" -> {
                     c.startActivity(Intent(MediaStore.ACTION_IMAGE_CAPTURE)
@@ -207,29 +210,43 @@ object Apps {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true
                 }
                 "special:contacts" -> {
-                    c.startActivity(Intent(Intent.ACTION_VIEW)
-                        .setData(Uri.parse("content://contacts/people/"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true
+                    return openDefaultApp(c, Intent(Intent.ACTION_MAIN)
+                        .addCategory(Intent.CATEGORY_APP_CONTACTS),
+                        Intent(Intent.ACTION_VIEW, android.provider.ContactsContract.Contacts.CONTENT_URI)) ||
+                        showLaunchError(c)
                 }
             }
-            val intent = if (cls.isNotEmpty()) {
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                    .setComponent(ComponentName(pkg, cls))
-            } else {
-                c.packageManager.getLaunchIntentForPackage(pkg)
-                    ?: return false
+            val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+            if (cls.isNotEmpty() && openDefaultApp(c, Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setComponent(ComponentName(pkg, cls)).addFlags(flags))) {
+                P.recordLaunch(c, pkg)
+                return true
             }
-            intent.addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-            )
-            c.startActivity(intent)
-            P.recordLaunch(c, pkg)
-            return true
-        } catch (e: Exception) {
-            Toast.makeText(c, "Could not open this app", Toast.LENGTH_SHORT).show()
-            return false
+            // Existing home shortcuts can retain an old activity name after an app update.
+            val fallback = c.packageManager.getLaunchIntentForPackage(pkg)
+            if (fallback != null && openDefaultApp(c, fallback.addFlags(flags))) {
+                P.recordLaunch(c, pkg)
+                return true
+            }
+        } catch (e: Exception) { /* report below */ }
+        return showLaunchError(c)
+    }
+
+    private fun openDefaultApp(c: Context, vararg intents: Intent): Boolean {
+        for (intent in intents) {
+            try {
+                c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (e: android.content.ActivityNotFoundException) { /* try the next option */ }
+            catch (e: SecurityException) { /* try the next option */ }
         }
+        return false
+    }
+
+    private fun showLaunchError(c: Context): Boolean {
+        Toast.makeText(c, "Could not open this app", Toast.LENGTH_SHORT).show()
+        return false
     }
 
     fun toggleTorch(c: Context) {

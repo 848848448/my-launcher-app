@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
+import android.content.res.Configuration
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
@@ -75,7 +76,13 @@ class MainActivity : Activity() {
     private val widgetHost by lazy { AppWidgetHost(this, 1024) }
     private val widgetViews = HashMap<Int, AppWidgetHostView>()
     private var scaleDetector: ScaleGestureDetector? = null
-    private var pinchHandled = false; private var lastPrefsHash = 0; private var lastClockMinute = -1
+    private var pinchHandled = false
+    private var lastPrefsHash = 0
+    private var qinClock: TextView? = null
+    private var qinDate: TextView? = null
+    private var qinHebrewDate: TextView? = null
+    private var qinBattery: TextView? = null
+    private var homeVisible = false
 
     companion object {
         private const val REQ_BIND_WIDGET = 1001
@@ -88,8 +95,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-        Thread { Apps.load(this); runOnUiThread { if (!isFinishing) rebuild() } }.start()
-        if (!P.b(this, "qinOnly103")) { P.setB(this, "qinOnly103", true); Presets.apply(this, Presets.ALL.first()); P.setS(this, "iconShape", "squircle"); P.setS(this, "bgStyle", "wallpaper"); P.setB(this, "hideStatus", false); P.setS(this, "qinButtons", ""); P.setB(this, "qinFilledV101", false); pages = mutableListOf(); dock = mutableListOf(); qinButtons = mutableListOf() }; ensureDefaultLayout()
+        if (!P.b(this, "qinOnly103")) {
+            Presets.apply(this, Presets.ALL.first())
+            P.sp(this).edit().putBoolean("qinOnly103", true)
+                .putBoolean("hideStatusBar", false).putBoolean("fullscreen", false)
+                .putBoolean("qinFilledV101", false).apply()
+        }
+        ensureDefaultLayout()
         buildRoot()
         registerReceivers()
         scaleDetector = ScaleGestureDetector(this,
@@ -115,13 +127,19 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        
-        if (::root.isInitialized) { val h = P.sp(this).all.hashCode(); val m = java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE); if (h != lastPrefsHash || m != lastClockMinute) { lastPrefsHash = h; lastClockMinute = m; rebuild() } }
+        homeVisible = true
+        val prefsHash = P.sp(this).all.hashCode()
+        if (prefsHash != lastPrefsHash) rebuild() else refreshQinClock()
     }
 
     override fun onPause() {
-        
+        homeVisible = false
         super.onPause()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        rebuild()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -143,41 +161,39 @@ class MainActivity : Activity() {
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }
-        val timeFilter = IntentFilter(Intent.ACTION_TIME_TICK)
-        val badgeFilter = IntentFilter(BadgeListenerService.ACTION_BADGES_CHANGED)
+        val timeFilter = IntentFilter(Intent.ACTION_TIME_TICK).apply {
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
         if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_EXPORTED)
-            registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_EXPORTED)
-            /* badges removed for speed */
+            registerReceiver(packageReceiver, packageFilter, Context.RECEIVER_NOT_EXPORTED)
+            registerReceiver(timeReceiver, timeFilter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(packageReceiver, packageFilter)
             registerReceiver(timeReceiver, timeFilter)
-            /* badges removed for speed */
         }
     }
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_PACKAGE_REMOVED &&
+                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
             Apps.invalidate()
-            Thread { Apps.load(this@MainActivity, force = true)
-                runOnUiThread { if (!isFinishing) rebuild() } }.start()
+            Thread {
+                Apps.load(this@MainActivity)
+                runOnUiThread { if (!isFinishing && !isDestroyed) rebuild() }
+            }.start()
         }
     }
     private val timeReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: Intent?) {
-            if (!dragActive && !isFinishing) rebuild()
-        }
-    }
-    private val badgeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, intent: Intent?) {
-            if (!dragActive && !isFinishing) rebuild()
+            if (homeVisible) refreshQinClock()
         }
     }
 
     override fun onDestroy() {
         try { unregisterReceiver(packageReceiver) } catch (e: Exception) { /* ignore */ }
         try { unregisterReceiver(timeReceiver) } catch (e: Exception) { /* ignore */ }
-        try { unregisterReceiver(badgeReceiver) } catch (e: Exception) { /* ignore */ }
         super.onDestroy()
     }
 
@@ -198,7 +214,7 @@ class MainActivity : Activity() {
         return P.i(this, "cols").coerceIn(1, 8) to P.i(this, "rows").coerceIn(1, 10)
     }
 
-    private fun fillQinPagesIfNeeded() { if (!P.b(this, "qinHome") || P.b(this, "qinFilledV101")) return; if (P.s(this, "bgStyle") == "gradient_blue") P.setS(this, "bgStyle", "wallpaper"); val hidden = P.hidden(this); val placed = HashSet<String>(); for (page in pages) for (item in page) if (item != null) placed.add(item.pkg); for (item in dock) if (item != null) placed.add(item.pkg); for (item in qinButtons) placed.add(item.pkg); val existing = pages.flatMap { it }.filterNotNull().filter { it.pkg !in hidden }; val priority = listOf("Phone", "Messages", "Contacts", "Camera", "Photos", "Gallery", "Clock", "Calendar", "Settings", "Files", "Chrome", "Browser", "Maps", "Gmail", "Play Store", "WhatsApp"); val ordered = Apps.load(this).filter { it.pkg !in placed && it.pkg !in hidden && it.pkg != packageName }.sortedWith(compareBy<AppInfo> { app -> val idx = priority.indexOfFirst { word -> app.label.contains(word, ignoreCase = true) }; if (idx < 0) priority.size else idx }.thenBy { it.label.lowercase() }).map { it.toItem() }; val all = existing + ordered; if (all.isNotEmpty()) { pages = all.chunked(9).map { chunk -> val page = chunk.map { it as Item? }.toMutableList(); while (page.size < 9) page.add(null); page }.toMutableList(); if (currentPage >= pages.size) currentPage = 0; saveLayout() }; P.setB(this, "qinFilledV101", true) } private fun removeEmptyPages() { val kept = pages.filter { page -> page.any { it != null } }; if (kept.isNotEmpty() && kept.size != pages.size) { pages = kept.toMutableList(); if (currentPage >= pages.size) currentPage = pages.size - 1; saveLayout() } } private fun showEdgePill(left: Boolean, progress: Float, y: Float) { if (!::root.isInitialized) return; var pill = edgePill; if (pill == null) { pill = View(this); pill.background = Ui.rounded(Color.argb(220, 255, 255, 255), 14f, this); Ui.elevate(pill, this, 8f); root.addView(pill, FrameLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 64))); edgePill = pill }; val p = progress.coerceIn(0f, 1f); pill.alpha = 0.35f + 0.65f * p; pill.scaleX = 0.5f + 0.7f * p; pill.scaleY = 0.7f + 0.5f * p; pill.translationX = if (left) -Ui.dp(this, 14) + Ui.dp(this, 30) * p else root.width - Ui.dp(this, 14) - Ui.dp(this, 30) * p; pill.translationY = (y - Ui.dp(this, 32)).coerceIn(Ui.dp(this, 24).toFloat(), (root.height - Ui.dp(this, 96)).toFloat().coerceAtLeast(Ui.dp(this, 24).toFloat())) } private fun hideEdgePill() { edgePill?.animate()?.alpha(0f)?.scaleX(0.4f)?.setDuration(160)?.withEndAction { edgePill?.let { root.removeView(it) }; edgePill = null }?.start() } private fun normalizePages() { removeEmptyPages();
+    private fun fillQinPagesIfNeeded() { if (!P.b(this, "qinHome") || P.b(this, "qinFilledV101")) return; if (P.s(this, "bgStyle") == "gradient_blue") P.setS(this, "bgStyle", "wallpaper"); val hidden = P.hiddenFromLauncher(this); val placed = HashSet<String>(); for (page in pages) for (item in page) if (item != null) placed.add(item.pkg); for (item in qinButtons) placed.add(item.pkg); val existing = pages.flatMap { it }.filterNotNull().filter { it.pkg !in hidden }; val priority = listOf("Phone", "Messages", "Contacts", "Camera", "Photos", "Gallery", "Clock", "Calendar", "Settings", "Files", "Chrome", "Browser", "Maps", "Gmail", "Play Store", "WhatsApp"); val ordered = Apps.load(this).filter { it.pkg !in placed && it.pkg !in hidden && it.pkg != packageName }.sortedWith(compareBy<AppInfo> { app -> val idx = priority.indexOfFirst { word -> app.label.contains(word, ignoreCase = true) }; if (idx < 0) priority.size else idx }.thenBy { it.label.lowercase() }).map { it.toItem() }; val all = existing + ordered; if (all.isNotEmpty()) { pages = all.chunked(9).map { chunk -> val page = chunk.map { it as Item? }.toMutableList(); while (page.size < 9) page.add(null); page }.toMutableList(); if (currentPage >= pages.size) currentPage = 0; saveLayout() }; P.setB(this, "qinFilledV101", true) } private fun removeEmptyPages() { val kept = pages.filter { page -> page.any { it != null } }; if (kept.isNotEmpty() && kept.size != pages.size) { pages = kept.toMutableList(); if (currentPage >= pages.size) currentPage = pages.size - 1; saveLayout() } } private fun showEdgePill(left: Boolean, progress: Float, y: Float) { if (!::root.isInitialized) return; var pill = edgePill; if (pill == null) { pill = View(this); pill.background = Ui.rounded(Color.argb(220, 255, 255, 255), 14f, this); Ui.elevate(pill, this, 8f); root.addView(pill, FrameLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 64))); edgePill = pill }; val p = progress.coerceIn(0f, 1f); pill.alpha = 0.35f + 0.65f * p; pill.scaleX = 0.5f + 0.7f * p; pill.scaleY = 0.7f + 0.5f * p; pill.translationX = if (left) -Ui.dp(this, 14) + Ui.dp(this, 30) * p else root.width - Ui.dp(this, 14) - Ui.dp(this, 30) * p; pill.translationY = (y - Ui.dp(this, 32)).coerceIn(Ui.dp(this, 24).toFloat(), (root.height - Ui.dp(this, 96)).toFloat().coerceAtLeast(Ui.dp(this, 24).toFloat())) } private fun hideEdgePill() { edgePill?.animate()?.alpha(0f)?.scaleX(0.4f)?.setDuration(160)?.withEndAction { edgePill?.let { root.removeView(it) }; edgePill = null }?.start() } private fun normalizePages() { removeEmptyPages();
         if (pages.isEmpty()) pages.add(mutableListOf()) // Qin pages are full of real apps, never empty
         var index = 0
         while (index < pages.size) {
@@ -379,11 +395,16 @@ class MainActivity : Activity() {
     private fun headerColor(): Int =
         if (onDarkBackground()) Color.WHITE else Color.rgb(18, 22, 28)
 
-    fun rebuild() {
+    fun rebuild(refreshWindow: Boolean = true) {
         if (!::content.isInitialized) return
         val focusedTag = currentFocus?.tag as? Loc; loadLayout(); fillQinPagesIfNeeded()
-        loadLayout()
-        applyWindowAndBackground()
+        qinClock = null
+        qinDate = null
+        qinHebrewDate = null
+        qinBattery = null
+        hiddenCache = null
+        iconScalesCache = null
+        if (refreshWindow) applyWindowAndBackground()
         content.removeAllViews()
         val qinPage = isQinPage(currentPage)
         if (false && P.s(this, "searchPos") == "top") {
@@ -408,6 +429,7 @@ class MainActivity : Activity() {
         }
         if (false) content.addView(buildDock())
         restoreFocus(focusedTag)
+        lastPrefsHash = P.sp(this).all.hashCode()
     }
 
     private fun restoreFocus(tag: Loc?) {
@@ -438,31 +460,25 @@ class MainActivity : Activity() {
         return null
     }
 
-    private fun goToPage(page: Int, animate: Boolean = true) {
+    private fun goToPage(page: Int, animate: Boolean = true, fromOffsetPx: Float? = null) {
         val target = page.coerceIn(0, totalPages() - 1)
         if (target == currentPage) { rebuild(); return }
         val direction = if (target > currentPage) 1 else -1
         currentPage = target
-        rebuild()
-        if (!animate) return
-        pageContainer.animate().cancel(); pageContainer.translationX = 0f; pageContainer.alpha = 1f; pageContainer.rotationY = 0f; when ("none") {
-            "fade" -> {
-                pageContainer.alpha = 0f
-                pageContainer.animate().alpha(1f).setDuration(220).start()
-            }
-            "cube" -> {
-                pageContainer.rotationY = -28f * direction
-                pageContainer.cameraDistance = Ui.dpF(this, 1200f)
-                pageContainer.animate().rotationY(0f).setDuration(280).start()
-            }
-            "none" -> { }
-            else -> {
-                pageContainer.translationX = Ui.dpF(this, 90f) * direction
-                pageContainer.alpha = 0.4f
-                pageContainer.animate().translationX(0f).alpha(1f)
-                    .setDuration(240).start()
-            }
-        }
+        rebuild(refreshWindow = false)
+        if (!animate || !::pageContainer.isInitialized) return
+        // Slide the new page in from the swipe direction. When this follows a
+        // drag, start where the finger left off so the motion is continuous.
+        pageContainer.animate().cancel()
+        val width = if (pageContainer.width > 0) pageContainer.width
+            else resources.displayMetrics.widthPixels
+        pageContainer.translationX = fromOffsetPx ?: (width * 0.45f * direction)
+        pageContainer.alpha = 0.35f
+        pageContainer.rotationY = 0f
+        pageContainer.animate().translationX(0f).alpha(1f)
+            .setDuration(200)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
     }
 
     // ----- header, search, indicator -----
@@ -621,6 +637,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildIndicator(): View {
+        if (qinOn() && P.s(this, "indicator") == "dots") return buildQinPageIndicator()
         val holder = LinearLayout(this)
         holder.orientation = LinearLayout.HORIZONTAL
         holder.gravity = Gravity.CENTER
@@ -693,6 +710,47 @@ class MainActivity : Activity() {
         return holder
     }
 
+    /** Compact dot strip on Qin Home: the current page is an accent pill. */
+    private fun buildQinPageIndicator(): View {
+        val strip = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFocusable = false
+            isFillViewport = true
+        }
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        strip.addView(row, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        var selectedCell: View? = null
+        for (page in 0 until totalPages()) {
+            val selected = page == currentPage
+            val cell = FrameLayout(this).apply {
+                isClickable = true
+                isFocusable = true
+                isSelected = selected
+                contentDescription = "Page ${page + 1} of ${totalPages()}"
+                background = Ui.focusableBg(this@MainActivity, Color.TRANSPARENT, 6f)
+                setOnClickListener { goToPage(page) }
+                setOnDragListener { _, event ->
+                    if (event.action == DragEvent.ACTION_DROP) dropOnPage(page)
+                    true
+                }
+            }
+            val marker = View(this).apply {
+                background = Ui.rounded(
+                    if (selected) Ui.accent(this@MainActivity) else Color.argb(145, 229, 239, 246),
+                    4f, this@MainActivity)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            cell.addView(marker, FrameLayout.LayoutParams(
+                Ui.dp(this, if (selected) 16 else 6), Ui.dp(this, 6), Gravity.CENTER))
+            row.addView(cell, LinearLayout.LayoutParams(
+                Ui.dp(this, if (selected) 21 else 10), Ui.dp(this, 22)))
+            if (selected) selectedCell = cell
+        }
+        strip.post { selectedCell?.let { strip.scrollTo(it.left - (strip.width - it.width) / 2, 0) } }
+        return strip
+    }
+
     // ----- Qin clock page -----
     private fun buildQinPage(): View {
         val holder = LinearLayout(this)
@@ -707,41 +765,36 @@ class MainActivity : Activity() {
         clock.background = Ui.focusableBg(this)
         clock.typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.BOLD); clock.setShadowLayer(8f, 0f, 3f, Color.argb(130, 0, 0, 0)); clock.setOnClickListener { openClockApp() }
         holder.addView(clock)
-        val gregorian = try {
-            SimpleDateFormat(P.s(this, "dateFormat"), Locale.getDefault())
-                .format(Calendar.getInstance().time)
-        } catch (e: Exception) {
-            SimpleDateFormat("yyyy-MM-dd EEE", Locale.getDefault())
-                .format(Calendar.getInstance().time)
+        qinClock = clock
+        qinDate = Ui.label(this, "", if (smallScreen) 19f else 23f, headerColor()).apply {
+            gravity = Gravity.CENTER
+            setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
+            setPadding(0, Ui.dp(this@MainActivity, 6), 0, Ui.dp(this@MainActivity, 2))
+            setOnClickListener { openCalendarApp() }
+            holder.addView(this)
         }
-        val dateLabel = Ui.label(this, gregorian,
-            if (smallScreen) 19f else 23f, headerColor())
-        dateLabel.gravity = Gravity.CENTER
-        dateLabel.isFocusable = false
-        dateLabel.background = Ui.focusableBg(this)
-        dateLabel.setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0)); dateLabel.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 2)); dateLabel.setOnClickListener { openCalendarApp() }
-        holder.addView(dateLabel)
         if (P.b(this, "hebrewDate")) {
-            val hebrew = Ui.label(this, HebrewDate.format(Calendar.getInstance()),
-                if (smallScreen) 18f else 22f, headerColor())
-            hebrew.gravity = Gravity.CENTER; hebrew.setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
-            holder.addView(hebrew)
-        }
-        if (P.b(this, "batteryHeader")) {
-            val pct = batteryPercent()
-            if (pct >= 0) {
-                val battery = Ui.label(this, "Battery $pct%", 14f, headerColor())
-                battery.gravity = Gravity.CENTER
-                holder.addView(battery)
+            qinHebrewDate = Ui.label(this, "", if (smallScreen) 18f else 22f, headerColor()).apply {
+                gravity = Gravity.CENTER
+                setShadowLayer(6f, 0f, 2f, Color.argb(120, 0, 0, 0))
+                holder.addView(this)
             }
         }
+        if (P.b(this, "batteryHeader")) {
+            qinBattery = Ui.label(this, "", 14f, headerColor()).apply {
+                gravity = Gravity.CENTER
+                holder.addView(this)
+            }
+        }
+        refreshQinClock()
         val spacer = View(this)
         holder.addView(spacer, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val buttons = LinearLayout(this)
         buttons.orientation = LinearLayout.HORIZONTAL
+        val hidden = hiddenSet()
         for (index in 0 until 3) {
-            val item = qinButtons.getOrNull(index)
+            val item = qinButtons.getOrNull(index)?.takeUnless { it.pkg in hidden }
                 ?: Item.app("special:settings", "", "Settings")
             val cell = buildCell(item, Loc("qin", slot = index),
                 iconDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density * 0.22f).toInt().coerceIn(48, 76),
@@ -758,10 +811,28 @@ class MainActivity : Activity() {
         return holder
     }
 
+    private fun refreshQinClock() {
+        val clock = qinClock ?: return
+        val now = Calendar.getInstance()
+        clock.text = timeText(true)
+        qinDate?.text = try {
+            SimpleDateFormat(P.s(this, "dateFormat"), Locale.getDefault()).format(now.time)
+        } catch (e: IllegalArgumentException) {
+            SimpleDateFormat("yyyy-MM-dd EEE", Locale.getDefault()).format(now.time)
+        }
+        qinHebrewDate?.text = HebrewDate.format(now)
+        qinBattery?.let { view ->
+            val percent = batteryPercent()
+            view.visibility = if (percent < 0) View.GONE else View.VISIBLE
+            view.text = "Battery $percent%"
+        }
+    }
+
     // ----- grid page, dock, cells -----
     private fun buildGridPage(pageIndex: Int): View {
         val (cols, rows) = pageGrid(pageIndex)
         val page = pages.getOrNull(pageIndex) ?: mutableListOf()
+        val hidden = hiddenSet()
         val grid = LinearLayout(this); grid.setPadding(Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 12))
         grid.orientation = LinearLayout.VERTICAL
         for (row in 0 until rows) {
@@ -769,7 +840,7 @@ class MainActivity : Activity() {
             rowView.orientation = LinearLayout.HORIZONTAL
             for (col in 0 until cols) {
                 val slot = row * cols + col
-                val item = page.getOrNull(slot)
+                val item = page.getOrNull(slot)?.takeUnless { it.pkg in hidden }
                 val cell = buildCell(item, Loc("home", pageIndex, slot),
                     iconDp = if (P.b(this, "qinHome")) (resources.displayMetrics.widthPixels / resources.displayMetrics.density * 0.22f).toInt().coerceIn(48, 76) else P.i(this, "iconSize"),
                     labelSize = P.i(this, "textSize").toFloat(),
@@ -838,16 +909,17 @@ class MainActivity : Activity() {
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER
         column.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4))
-        val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
+        val scalePercent = iconScales()[item.pkg]?.toIntOrNull() ?: 100
         val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.46f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
-        iconView.shape = "squircle"
+        val chosenShape = P.s(this, "iconShape")
+        iconView.shape = if (qinOn() && chosenShape == "squircle") "qin" else chosenShape
         iconView.accentColor = Ui.accent(this)
         iconView.badgeStyle = P.s(this, "badgeStyle")
         iconView.folderCover = P.s(this, "folderCover")
         val iconPx = Ui.dp(this, effectiveIconDp)
         if (item.type == "folder") {
-            val bitmaps = item.apps.take(4).mapNotNull {
+            val bitmaps = item.apps.filterNot { it.pkg in hiddenSet() }.take(4).mapNotNull {
                 Apps.icon(this, it.pkg, it.cls, Ui.dp(this, 72))
             }
             iconView.setFolder(bitmaps)
@@ -862,6 +934,7 @@ class MainActivity : Activity() {
         val labelText = if (item.type == "folder") {
             item.folderName.ifEmpty { "Folder" }
         } else Apps.displayLabel(this, item)
+        iconView.fallbackLabel = labelText
         cell.contentDescription = labelText
         if (showLabel) {
             val label = Ui.label(this, labelText, labelSize, labelColor(),
@@ -1273,7 +1346,9 @@ class MainActivity : Activity() {
         val cols = if (resources.configuration.screenWidthDp in 1..340) 3 else 4
         grid.columnCount = cols
         grid.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12))
+        val hidden = P.hiddenFromLauncher(this)
         folder.apps.forEachIndexed { index, app ->
+            if (app.pkg in hidden) return@forEachIndexed
             val cell = buildCell(app, Loc("folder", slot = index, folder = folder),
                 iconDp = 56, labelSize = 12f, showLabel = true, bigButton = false)
             // Tapping launches; the folder dialog closes first.
@@ -1292,7 +1367,7 @@ class MainActivity : Activity() {
             cell.layoutParams = params
             grid.addView(cell)
         }
-        if (folder.apps.isEmpty()) {
+        if (grid.childCount == 0) {
             grid.addView(Ui.label(this, "This folder is empty.", 15f, Ui.text(this)))
         }
         scroll.addView(grid)
@@ -1341,12 +1416,6 @@ class MainActivity : Activity() {
             if (!item.pkg.startsWith("special:")) {
                 options.add("App info" to { Apps.openAppInfo(this, item.pkg) })
                 options.add("Uninstall" to { Apps.uninstall(this, item.pkg) })
-                for (shortcut in Apps.shortcuts(this, item.pkg).take(0)) {
-                    val label = shortcut.shortLabel?.toString() ?: "Shortcut"
-                    options.add("Shortcut: $label" to {
-                        Apps.startShortcut(this, shortcut)
-                    })
-                }
             }
             if (false) options.add("Rename" to {
                 Ui.input(this, "Rename", "New name", title) { name ->
@@ -1472,6 +1541,7 @@ class MainActivity : Activity() {
                 Apps.requestDefaultLauncher(this)
             })
         }
+        options.add("All apps" to { openDrawer(false) })
         options.add("Check for updates" to { Updater.check(this, manual = true) })
         Ui.choose(this, "Home screen", options.map { it.first }) { which ->
             options[which].second()
@@ -1640,8 +1710,21 @@ class MainActivity : Activity() {
     private var lastTapX = 0f
     private var lastTapY = 0f; private var pageDragging = false; private var pageDragDx = 0f; private var edgePill: View? = null; private var suppressClickUntil = 0L
 
+    // Per-rebuild caches so building a page does not re-read and re-parse the
+    // same SharedPreferences values for every cell on slow hardware.
+    private var hiddenCache: Set<String>? = null
+    private var iconScalesCache: Map<String, String>? = null
+    private fun hiddenSet(): Set<String> =
+        hiddenCache ?: P.hiddenFromLauncher(this).also { hiddenCache = it }
+    private fun iconScales(): Map<String, String> =
+        iconScalesCache ?: P.map(this, "iconScales").also { iconScalesCache = it }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean { if (event.actionMasked == MotionEvent.ACTION_MOVE) { val mdx = event.rawX - downX; val mdy = event.rawY - downY; val sw = resources.displayMetrics.widthPixels; if (P.b(this, "edgeBack") && downX < Ui.dp(this, 36) && mdx > 0) showEdgePill(true, mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (P.b(this, "edgeBack") && downX > sw - Ui.dp(this, 36) && mdx < 0) showEdgePill(false, -mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (!dragActive && abs(mdx) > Ui.dp(this, 14) && abs(mdx) > abs(mdy) * 1.2f && ::pageContainer.isInitialized) { pageDragging = true; var resisted = mdx; if ((currentPage <= 0 && mdx > 0) || (currentPage >= totalPages() - 1 && mdx < 0)) resisted = mdx * 0.35f; pageDragDx = resisted; pageContainer.translationX = resisted; val progress = (abs(resisted) / pageContainer.width.coerceAtLeast(1)).coerceIn(0f, 1f); pageContainer.alpha = 1f } }; if (event.actionMasked == MotionEvent.ACTION_CANCEL) { hideEdgePill(); if (::pageContainer.isInitialized) pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start(); pageDragging = false; pageDragDx = 0f };
-        if (Extras.onHomeTouch(this, event)) return true; scaleDetector?.onTouchEvent(event)
+        if (Extras.onHomeTouch(this, event)) {
+            resetPageDrag()
+            return true
+        }
+        scaleDetector?.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.rawX; downY = event.rawY
@@ -1676,13 +1759,22 @@ class MainActivity : Activity() {
                             doGestureAction(P.s(this, "gSwipeDown"), "gSwipeDown")
                         dx < -threshold && abs(dx) > abs(dy) * 1.4f -> {
                             if (P.s(this, "gSwipeLeft") == "page") {
-                                if (currentPage < totalPages() - 1)
-                                    goToPage(currentPage + 1)
+                                if (currentPage < totalPages() - 1) {
+                                    val offset = if (pageDragging && ::pageContainer.isInitialized)
+                                        pageContainer.width.toFloat() + pageDragDx else null
+                                    pageDragging = false; pageDragDx = 0f
+                                    goToPage(currentPage + 1, fromOffsetPx = offset)
+                                }
                             } else doGestureAction(P.s(this, "gSwipeLeft"), "gSwipeLeft")
                         }
                         dx > threshold && abs(dx) > abs(dy) * 1.4f -> {
                             if (P.s(this, "gSwipeRight") == "page") {
-                                if (currentPage > 0) goToPage(currentPage - 1)
+                                if (currentPage > 0) {
+                                    val offset = if (pageDragging && ::pageContainer.isInitialized)
+                                        -pageContainer.width.toFloat() + pageDragDx else null
+                                    pageDragging = false; pageDragDx = 0f
+                                    goToPage(currentPage - 1, fromOffsetPx = offset)
+                                }
                             } else doGestureAction(P.s(this, "gSwipeRight"), "gSwipeRight")
                         }
                         abs(dx) < Ui.dp(this, 24) && abs(dy) < Ui.dp(this, 24) -> {
@@ -1700,9 +1792,19 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                if (pageDragging) resetPageDrag()
             }
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    private fun resetPageDrag() {
+        hideEdgePill()
+        if (pageDragging && ::pageContainer.isInitialized) {
+            pageContainer.animate().translationX(0f).alpha(1f).setDuration(180).start()
+        }
+        pageDragging = false
+        pageDragDx = 0f
     }
 
     private fun goBack() {
@@ -1797,36 +1899,52 @@ class MainActivity : Activity() {
             val loc = focused?.tag as? Loc
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MENU -> {
-                    val item = loc?.let { getItemAt(it) }
+                    val item = loc?.let { getItemAt(it) }?.takeUnless { it.pkg in P.hiddenFromLauncher(this) }
                     if (item != null && loc != null) {
                         showItemMenu(item, loc); return true
                     }
                     showEmptyMenu(); return true
                 }
                 KeyEvent.KEYCODE_DPAD_LEFT -> {
-                    if (loc != null && loc.kind == "home") {
+                    if (loc != null && loc.kind == "home" && currentPage > 0) {
                         val (cols, _) = pageGrid(loc.page)
-                        if (loc.slot % cols == 0 && currentPage > 0) {
+                        val rowStart = loc.slot / cols * cols
+                        val hidden = P.hiddenFromLauncher(this)
+                        if ((rowStart until loc.slot).none { slot ->
+                            pages.getOrNull(loc.page)?.getOrNull(slot)?.let { it.pkg !in hidden } == true
+                        }) {
                             goToPage(currentPage - 1); return true
                         }
                     }
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                    if (loc != null && loc.kind == "home") {
-                        val (cols, _) = pageGrid(loc.page)
-                        if (loc.slot % cols == cols - 1 &&
-                            currentPage < totalPages() - 1) {
-                            goToPage(currentPage + 1); return true
+                    val atPageEdge = when (loc?.kind) {
+                        "qin" -> loc.slot == qinButtons.lastIndex
+                        "home" -> {
+                            val (cols, _) = pageGrid(loc.page)
+                            val rowEnd = (loc.slot / cols + 1) * cols
+                            val hidden = P.hiddenFromLauncher(this)
+                            (loc.slot + 1 until rowEnd).none { slot ->
+                                pages.getOrNull(loc.page)?.getOrNull(slot)?.let { it.pkg !in hidden } == true
+                            }
                         }
+                        else -> false
+                    }
+                    if (atPageEdge && currentPage < totalPages() - 1) {
+                        goToPage(currentPage + 1); return true
                     }
                 }
                 in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_9 -> {
                     if (P.b(this, "numberKeys")) {
                         val number = event.keyCode - KeyEvent.KEYCODE_1
-                        val item = dock.getOrNull(number)
-                            ?: pages.getOrNull(gridIndex(currentPage))
-                                ?.filterNotNull()?.getOrNull(number)
-                        if (item != null) { onItemClick(item, Loc("home")); return true }
+                        val qin = isQinPage(currentPage)
+                        val page = gridIndex(currentPage)
+                        val item = if (qin) qinButtons.getOrNull(number)
+                            else pages.getOrNull(page)?.getOrNull(number)
+                        if (item != null && item.pkg !in P.hiddenFromLauncher(this)) {
+                            onItemClick(item, Loc(if (qin) "qin" else "home", page, number))
+                            return true
+                        }
                     }
                 }
             }

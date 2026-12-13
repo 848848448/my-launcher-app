@@ -189,6 +189,8 @@ object P {
 
     fun hidden(c: Context): MutableSet<String> =
         (sp(c).getStringSet("hiddenApps", emptySet()) ?: emptySet()).toMutableSet()
+    fun hiddenFromLauncher(c: Context): Set<String> = hidden(c) + Extras.spaceApps(c, "hidden")
+
     fun saveHidden(c: Context, set: Set<String>) {
         sp(c).edit().putStringSet("hiddenApps", set).apply(); maybeBackup(c)
     }

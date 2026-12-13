@@ -1,5 +1,15 @@
 # Release Notes
 
+## 1.0.4
+
+Smoother and faster page switching.
+
+- Pages now slide smoothly when you swipe or move with the direction keys, instead of jumping.
+- Swiping between pages follows your finger and the new page keeps sliding in from where you lifted it.
+- Faster page switches: the home screen no longer reads and re-parses every setting for every icon on each switch, and switching pages no longer resets window flags.
+- Fresher look on Home: the page dots show the current page as a small pill, and icons use the Qin corner shape.
+- More reliable updates: downloaded updates are checked against their checksum before installing.
+
 ## 1.0.3
 
 My Launcher is now Qin only, and much lighter.

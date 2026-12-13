@@ -1,39 +1,14 @@
 # My Launcher
 
-My Launcher is a plain, normal, full Android home screen launcher - made to be the best one: many ready-made layouts, everything customizable, fast and light on every kind of phone, including Qin keypad phones (small screen, D-pad, low RAM) and normal touch phones. English UI. No ads, no tracking, no account. Works offline except updates.
+My Launcher is a lightweight Android home screen with a Qin-style layout for keypad phones and touch phones. It has an English interface, no ads, no tracking and no account. It works offline except for update checks.
 
-## Layouts
+## Using the launcher
 
-One tap in Launcher Settings > Layout presets applies a whole setup, and everything stays editable afterwards:
-
-- **Qin** - big clock, Gregorian date and Hebrew date, three big buttons (Messages, Call History, Contacts, all customizable), then 3x3 pages of big icons with page dots, on a dark blue gradient. Full D-pad navigation with a big focus highlight.
-- **Classic** - 4x5 grid, dock, swipe up for all apps.
-- **Pixel** - 5x5, round icons, search bar at the bottom, clock at a glance.
-- **Samsung** - 4x5 squircle icons, dock with apps button, search on top.
-- **Minimal** - few big icons, no labels, no search bar.
-- **Big Icons** - huge icons and text for accessibility.
-- **Kids / Simple** - 3x3 big icons, no clutter.
-- **Compact** - 6x7 small icons, list drawer, for power users.
-- **Elegant Dark** - dark gradient, teardrop icons, analog clock.
-
-## Features
-
-- Real HOME launcher with a first-run screen to set it as the default home app.
-- Multiple home pages, swipe or D-pad between them, page indicator dots/line/numbers.
-- App drawer: swipe up or All apps button, alphabetical, search at the top, letter fast-scroll, All / Frequent / New tabs, grid or list, recent and frequent rows. Search can also find contacts, launcher settings and files.
-- Dock with customizable favorite apps, folders (drag app onto app, rename, preview grid), drag and drop between home, dock, folders and pages, long-press menus (app info, uninstall, remove, rename, change icon from gallery, per-icon size, swipe-up secondary app, hide app, app shortcuts).
-- Widgets: standard Android widgets hosted in a widget area, add/resize/remove, optional widget stack (swipe sideways through widgets), plus built-in clock/date header (big digital, digital, analog, minimal) with optional Hebrew date and battery percent.
-- Wallpaper from gallery, system picker, gradients or colors, dim, transparent status/navigation bars, hide status bar and full-screen mode.
-- Notification badges (dot or count) with optional notification access.
-- Customization: grid columns/rows (home, drawer and per page), icon size, text size, labels on/off and color, dock on/off/size/labels, search bar on/off/position, icon shape (circle/squircle/square/teardrop/system), icon packs (standard appfilter format), light/dark/system theme, accent color, drawer style and animation, page transitions (slide/fade/cube), folder cover styles, extra-large text and high contrast.
-- Gestures, all assignable: swipe up/down/left/right, swipe up from the bottom edge, double-tap, pinch, two-finger swipe, corner swipe, long-press empty space, draw a letter (L, C, O, S, V, Z, I), edge swipe to go back inside the launcher. Actions include drawer, search, notifications, lock screen, flashlight, camera, quick panel, hidden space, extra panel, profile switch, screenshot, agenda, music and any chosen app.
-- Hidden space: double-tap opens a hidden panel with apps that do not show anywhere else, optional PIN. Extra apps panel: a second drawer for favorites. Disguised folders that look like a normal app icon. Hide apps with optional PIN.
-- Profiles: save whole setups (Work / Home / Kids) and switch by gesture or button.
-- App lock with PIN or fingerprint for chosen apps, smart folders (Games, Social, Tools...), quick settings panel (flashlight, brightness, Wi-Fi/Bluetooth panels, volume, music, timer, stopwatch, calendar agenda, clipboard).
-- Backup/restore the whole setup to a file, share the setup file, optional auto-backup.
-- Qin/keypad support: visible D-pad focus everywhere, center key opens, Back goes back, Menu key opens menus, optional number-key shortcuts, scrollable settings, nothing cut off on small screens. Lightweight: no third-party libraries, icon cache, fast cold start.
-
-Honest limits: Android only lets an app lock the screen or take a screenshot through an accessibility service the user turns on (\"My Launcher lock screen\" reads nothing). Wi-Fi and Bluetooth cannot be toggled directly by apps anymore, so the quick panel opens the system panels. Edge-swipe Back works inside the launcher; the system gesture bar outside it is controlled by Android. Widgets live in a resizable widget area (with optional stack), not free-form grid cells yet.
+- **Home:** A large clock, Gregorian and Hebrew dates, and shortcuts for Messages, Call History and Contacts. Long-press a shortcut to change it. Android's Phone app opens instead if the device doesn't expose a separate call history screen.
+- **App pages:** Swipe left or right to move between pages. On a keypad, use the D-pad to move between icons and across page edges; press the center key to open the focused app. Press Back to return to the clock page.
+- **All apps:** Open the drawer with the **All apps** button or the Home screen menu. Search by app name. Opening the drawer normally leaves the keyboard closed until you tap Search.
+- **Hidden and extra apps:** Double-tap empty space on Home to open Hidden space. Swipe up on Home to open the extra apps panel. Choose apps for either panel in Launcher Settings. Hidden apps are hidden within My Launcher, not in Android's own screens.
+- **Settings:** Open **All apps > Settings**, or long-press empty space on Home and choose **Launcher settings**. You can change the wallpaper, manage the two app panels and check for updates. If My Launcher is not your default home app, you can set it there.
 
 ## Self-update
 
