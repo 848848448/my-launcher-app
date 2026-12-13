@@ -642,6 +642,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildIndicator(): View {
+        if (qinOn() && P.s(this, "indicator") == "dots") return buildQinPageIndicator()
         val holder = LinearLayout(this)
         holder.orientation = LinearLayout.HORIZONTAL
         holder.gravity = Gravity.CENTER
@@ -712,6 +713,47 @@ class MainActivity : Activity() {
             holder.addView(appsButton)
         }
         return holder
+    }
+
+    /** Compact dot strip on Qin Home: the current page is an accent pill. */
+    private fun buildQinPageIndicator(): View {
+        val strip = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFocusable = false
+            isFillViewport = true
+        }
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        strip.addView(row, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+        var selectedCell: View? = null
+        for (page in 0 until totalPages()) {
+            val selected = page == currentPage
+            val cell = FrameLayout(this).apply {
+                isClickable = true
+                isFocusable = true
+                isSelected = selected
+                contentDescription = "Page ${page + 1} of ${totalPages()}"
+                background = Ui.focusableBg(this@MainActivity, Color.TRANSPARENT, 6f)
+                setOnClickListener { goToPage(page) }
+                setOnDragListener { _, event ->
+                    if (event.action == DragEvent.ACTION_DROP) dropOnPage(page)
+                    true
+                }
+            }
+            val marker = View(this).apply {
+                background = Ui.rounded(
+                    if (selected) Ui.accent(this@MainActivity) else Color.argb(145, 229, 239, 246),
+                    4f, this@MainActivity)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            cell.addView(marker, FrameLayout.LayoutParams(
+                Ui.dp(this, if (selected) 16 else 6), Ui.dp(this, 6), Gravity.CENTER))
+            row.addView(cell, LinearLayout.LayoutParams(
+                Ui.dp(this, if (selected) 21 else 10), Ui.dp(this, 22)))
+            if (selected) selectedCell = cell
+        }
+        strip.post { selectedCell?.let { strip.scrollTo(it.left - (strip.width - it.width) / 2, 0) } }
+        return strip
     }
 
     // ----- Qin clock page -----
@@ -875,7 +917,8 @@ class MainActivity : Activity() {
         val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
         val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.46f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
-        iconView.shape = "squircle"
+        val chosenShape = P.s(this, "iconShape")
+        iconView.shape = if (qinOn() && chosenShape == "squircle") "qin" else chosenShape
         iconView.accentColor = Ui.accent(this)
         iconView.badgeStyle = P.s(this, "badgeStyle")
         iconView.folderCover = P.s(this, "folderCover")
@@ -896,6 +939,7 @@ class MainActivity : Activity() {
         val labelText = if (item.type == "folder") {
             item.folderName.ifEmpty { "Folder" }
         } else Apps.displayLabel(this, item)
+        iconView.fallbackLabel = labelText
         cell.contentDescription = labelText
         if (showLabel) {
             val label = Ui.label(this, labelText, labelSize, labelColor(),
