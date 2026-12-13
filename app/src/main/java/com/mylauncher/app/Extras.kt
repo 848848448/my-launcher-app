@@ -56,17 +56,19 @@ object Extras {
     fun saveSpaceApps(c: Context, mode: String, pkgs: List<String>) {
         val arr = JSONArray()
         for (pkg in pkgs) arr.put(pkg)
-        P.sp(c).edit().putString(spaceKey(mode), arr.toString()).apply()
+        val editor = P.sp(c).edit().putString(spaceKey(mode), arr.toString())
         if (mode == "hidden") {
-            // Hidden-space apps do not show anywhere else.
-            val hidden = P.hidden(c)
-            hidden.addAll(pkgs)
-            P.saveHidden(c, hidden)
+            // Older versions copied panel entries into the separate hidden-app list.
+            // Remove only explicitly unselected entries; keep unrelated hidden apps.
+            val removed = spaceApps(c, mode).toSet() - pkgs.toSet()
+            editor.putStringSet("hiddenApps", P.hidden(c).apply { removeAll(removed) })
         }
+        editor.apply()
     }
 
     fun chooseSpaceApps(activity: Activity, mode: String, done: () -> Unit) {
-        val apps = Apps.load(activity)
+        val hidden = if (mode == "extra") P.hiddenFromLauncher(activity) else emptySet()
+        val apps = Apps.load(activity).filterNot { it.pkg in hidden }
         val current = spaceApps(activity, mode).toSet()
         val checked = BooleanArray(apps.size) { current.contains(apps[it].pkg) }
         AlertDialog.Builder(activity)
@@ -75,8 +77,9 @@ object Extras {
                 _, which, isChecked -> checked[which] = isChecked
             }
             .setPositiveButton("Save") { _, _ ->
+                val available = apps.mapTo(HashSet()) { it.pkg }
                 val picked = apps.filterIndexed { index, _ -> checked[index] }
-                    .map { it.pkg }
+                    .map { it.pkg } + (current - available)
                 saveSpaceApps(activity, mode, picked)
                 Ui.toast(activity, if (mode == "hidden")
                     "Hidden space updated. Those apps are hidden from the drawer too."
@@ -673,7 +676,7 @@ abstract class PanelActivity : Activity() { private var panelDownX = 0f; private
             26f, Ui.text(this), bold = true))
         root.addView(Ui.label(this,
             if (mode == "hidden")
-                "These apps do not show in the drawer or anywhere else. Long-press to remove."
+                "These apps are hidden in My Launcher. Android may still show them in system screens. Long-press to remove."
             else "Your second drawer. Long-press an app to remove it from this panel.",
             13f, Ui.subText(this)))
         val chooseButton = Ui.label(this, "Choose apps", 15f, Color.WHITE, bold = true)
@@ -692,7 +695,8 @@ abstract class PanelActivity : Activity() { private var panelDownX = 0f; private
         root.addView(chooseButton, buttonParams)
 
         val pkgs = Extras.spaceApps(this, mode)
-        val apps = pkgs.mapNotNull { Apps.byPkg(this, it) }
+        val hidden = if (mode == "extra") P.hiddenFromLauncher(this) else emptySet()
+        val apps = pkgs.filterNot { it in hidden }.mapNotNull { Apps.byPkg(this, it) }
         if (apps.isEmpty()) {
             root.addView(Ui.label(this,
                 "No apps here yet. Tap Choose apps to add some.",
@@ -727,19 +731,13 @@ abstract class PanelActivity : Activity() { private var panelDownX = 0f; private
                 cell.addView(label)
                 cell.setOnClickListener {
                     Extras.checkAppLock(this, app.pkg) {
-                        Apps.launch(this, app.toItem())
-                        finish()
+                        if (Apps.launch(this, app.toItem())) finish()
                     }
                 }
                 cell.setOnLongClickListener {
                     Ui.confirm(this, "Remove from panel",
                         "Remove ${app.label} from this panel?", "Remove") {
                         Extras.saveSpaceApps(this, mode, pkgs - app.pkg)
-                        if (mode == "hidden") {
-                            val hidden = P.hidden(this)
-                            hidden.remove(app.pkg)
-                            P.saveHidden(this, hidden)
-                        }
                         buildUi()
                     }
                     true
@@ -805,7 +803,6 @@ class QuickPanelActivity : PanelActivity() {
         }
         // Brightness slider
         column.addView(Ui.label(this, "Brightness", 16f, Ui.text(this), bold = true))
-        val canWrite = Settings.System.canWrite(this)
         val brightness = SeekBar(this)
         brightness.max = 255
         brightness.progress = try {
@@ -816,33 +813,14 @@ class QuickPanelActivity : PanelActivity() {
             override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (!fromUser) return
                 val value = progress.coerceIn(10, 255)
-                if (canWrite) {
-                    try {
-                        Settings.System.putInt(contentResolver,
-                            Settings.System.SCREEN_BRIGHTNESS_MODE,
-                            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-                        Settings.System.putInt(contentResolver,
-                            Settings.System.SCREEN_BRIGHTNESS, value)
-                    } catch (e: Exception) { /* ignore */ }
-                } else {
-                    val params = window.attributes
-                    params.screenBrightness = value / 255f
-                    window.attributes = params
-                }
+                val params = window.attributes
+                params.screenBrightness = value / 255f
+                window.attributes = params
             }
             override fun onStartTrackingTouch(sb: SeekBar?) {}
             override fun onStopTrackingTouch(sb: SeekBar?) {}
         })
         column.addView(brightness)
-        if (!canWrite) {
-            row("Allow brightness control",
-                "without it, the slider only changes this panel") {
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                        .setData(Uri.parse("package:$packageName")))
-                } catch (e: Exception) { /* ignore */ }
-            }
-        }
         row("Wi-Fi", "opens the system Wi-Fi panel") {
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
