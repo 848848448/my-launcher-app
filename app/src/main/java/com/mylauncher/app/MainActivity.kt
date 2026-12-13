@@ -395,15 +395,16 @@ class MainActivity : Activity() {
     private fun headerColor(): Int =
         if (onDarkBackground()) Color.WHITE else Color.rgb(18, 22, 28)
 
-    fun rebuild() {
+    fun rebuild(refreshWindow: Boolean = true) {
         if (!::content.isInitialized) return
         val focusedTag = currentFocus?.tag as? Loc; loadLayout(); fillQinPagesIfNeeded()
-        loadLayout()
         qinClock = null
         qinDate = null
         qinHebrewDate = null
         qinBattery = null
-        applyWindowAndBackground()
+        hiddenCache = null
+        iconScalesCache = null
+        if (refreshWindow) applyWindowAndBackground()
         content.removeAllViews()
         val qinPage = isQinPage(currentPage)
         if (false && P.s(this, "searchPos") == "top") {
@@ -459,31 +460,25 @@ class MainActivity : Activity() {
         return null
     }
 
-    private fun goToPage(page: Int, animate: Boolean = true) {
+    private fun goToPage(page: Int, animate: Boolean = true, fromOffsetPx: Float? = null) {
         val target = page.coerceIn(0, totalPages() - 1)
         if (target == currentPage) { rebuild(); return }
         val direction = if (target > currentPage) 1 else -1
         currentPage = target
-        rebuild()
-        if (!animate) return
-        pageContainer.animate().cancel(); pageContainer.translationX = 0f; pageContainer.alpha = 1f; pageContainer.rotationY = 0f; when ("none") {
-            "fade" -> {
-                pageContainer.alpha = 0f
-                pageContainer.animate().alpha(1f).setDuration(220).start()
-            }
-            "cube" -> {
-                pageContainer.rotationY = -28f * direction
-                pageContainer.cameraDistance = Ui.dpF(this, 1200f)
-                pageContainer.animate().rotationY(0f).setDuration(280).start()
-            }
-            "none" -> { }
-            else -> {
-                pageContainer.translationX = Ui.dpF(this, 90f) * direction
-                pageContainer.alpha = 0.4f
-                pageContainer.animate().translationX(0f).alpha(1f)
-                    .setDuration(240).start()
-            }
-        }
+        rebuild(refreshWindow = false)
+        if (!animate || !::pageContainer.isInitialized) return
+        // Slide the new page in from the swipe direction. When this follows a
+        // drag, start where the finger left off so the motion is continuous.
+        pageContainer.animate().cancel()
+        val width = if (pageContainer.width > 0) pageContainer.width
+            else resources.displayMetrics.widthPixels
+        pageContainer.translationX = fromOffsetPx ?: (width * 0.45f * direction)
+        pageContainer.alpha = 0.35f
+        pageContainer.rotationY = 0f
+        pageContainer.animate().translationX(0f).alpha(1f)
+            .setDuration(200)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
     }
 
     // ----- header, search, indicator -----
@@ -797,7 +792,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         val buttons = LinearLayout(this)
         buttons.orientation = LinearLayout.HORIZONTAL
-        val hidden = P.hiddenFromLauncher(this)
+        val hidden = hiddenSet()
         for (index in 0 until 3) {
             val item = qinButtons.getOrNull(index)?.takeUnless { it.pkg in hidden }
                 ?: Item.app("special:settings", "", "Settings")
@@ -837,7 +832,7 @@ class MainActivity : Activity() {
     private fun buildGridPage(pageIndex: Int): View {
         val (cols, rows) = pageGrid(pageIndex)
         val page = pages.getOrNull(pageIndex) ?: mutableListOf()
-        val hidden = P.hiddenFromLauncher(this)
+        val hidden = hiddenSet()
         val grid = LinearLayout(this); grid.setPadding(Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 12))
         grid.orientation = LinearLayout.VERTICAL
         for (row in 0 until rows) {
@@ -914,7 +909,7 @@ class MainActivity : Activity() {
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER
         column.setPadding(Ui.dp(this, 2), Ui.dp(this, 4), Ui.dp(this, 2), Ui.dp(this, 4))
-        val scalePercent = P.map(this, "iconScales")[item.pkg]?.toIntOrNull() ?: 100
+        val scalePercent = iconScales()[item.pkg]?.toIntOrNull() ?: 100
         val widthDp = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt(); val heightDp = (resources.displayMetrics.heightPixels / resources.displayMetrics.density).toInt(); val rowCap = (heightDp * 0.46f / P.i(this, "rows").coerceAtLeast(1) - 18).toInt().coerceIn(34, 72); val capDp = if (bigButton) 84 else minOf((widthDp / P.i(this, "cols").coerceAtLeast(1) * 0.70f).toInt().coerceIn(36, 72), rowCap); val effectiveIconDp = (iconDp * scalePercent / 100).coerceIn(24, capDp)
         val iconView = IconView(this)
         val chosenShape = P.s(this, "iconShape")
@@ -924,7 +919,7 @@ class MainActivity : Activity() {
         iconView.folderCover = P.s(this, "folderCover")
         val iconPx = Ui.dp(this, effectiveIconDp)
         if (item.type == "folder") {
-            val bitmaps = item.apps.filterNot { it.pkg in P.hiddenFromLauncher(this) }.take(4).mapNotNull {
+            val bitmaps = item.apps.filterNot { it.pkg in hiddenSet() }.take(4).mapNotNull {
                 Apps.icon(this, it.pkg, it.cls, Ui.dp(this, 72))
             }
             iconView.setFolder(bitmaps)
@@ -1715,6 +1710,15 @@ class MainActivity : Activity() {
     private var lastTapX = 0f
     private var lastTapY = 0f; private var pageDragging = false; private var pageDragDx = 0f; private var edgePill: View? = null; private var suppressClickUntil = 0L
 
+    // Per-rebuild caches so building a page does not re-read and re-parse the
+    // same SharedPreferences values for every cell on slow hardware.
+    private var hiddenCache: Set<String>? = null
+    private var iconScalesCache: Map<String, String>? = null
+    private fun hiddenSet(): Set<String> =
+        hiddenCache ?: P.hiddenFromLauncher(this).also { hiddenCache = it }
+    private fun iconScales(): Map<String, String> =
+        iconScalesCache ?: P.map(this, "iconScales").also { iconScalesCache = it }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean { if (event.actionMasked == MotionEvent.ACTION_MOVE) { val mdx = event.rawX - downX; val mdy = event.rawY - downY; val sw = resources.displayMetrics.widthPixels; if (P.b(this, "edgeBack") && downX < Ui.dp(this, 36) && mdx > 0) showEdgePill(true, mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (P.b(this, "edgeBack") && downX > sw - Ui.dp(this, 36) && mdx < 0) showEdgePill(false, -mdx / Ui.dp(this, 90).toFloat(), event.rawY); if (!dragActive && abs(mdx) > Ui.dp(this, 14) && abs(mdx) > abs(mdy) * 1.2f && ::pageContainer.isInitialized) { pageDragging = true; var resisted = mdx; if ((currentPage <= 0 && mdx > 0) || (currentPage >= totalPages() - 1 && mdx < 0)) resisted = mdx * 0.35f; pageDragDx = resisted; pageContainer.translationX = resisted; val progress = (abs(resisted) / pageContainer.width.coerceAtLeast(1)).coerceIn(0f, 1f); pageContainer.alpha = 1f } }; if (event.actionMasked == MotionEvent.ACTION_CANCEL) { hideEdgePill(); if (::pageContainer.isInitialized) pageContainer.animate().translationX(0f).alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start(); pageDragging = false; pageDragDx = 0f };
         if (Extras.onHomeTouch(this, event)) {
             resetPageDrag()
@@ -1755,13 +1759,22 @@ class MainActivity : Activity() {
                             doGestureAction(P.s(this, "gSwipeDown"), "gSwipeDown")
                         dx < -threshold && abs(dx) > abs(dy) * 1.4f -> {
                             if (P.s(this, "gSwipeLeft") == "page") {
-                                if (currentPage < totalPages() - 1)
-                                    goToPage(currentPage + 1)
+                                if (currentPage < totalPages() - 1) {
+                                    val offset = if (pageDragging && ::pageContainer.isInitialized)
+                                        pageContainer.width.toFloat() + pageDragDx else null
+                                    pageDragging = false; pageDragDx = 0f
+                                    goToPage(currentPage + 1, fromOffsetPx = offset)
+                                }
                             } else doGestureAction(P.s(this, "gSwipeLeft"), "gSwipeLeft")
                         }
                         dx > threshold && abs(dx) > abs(dy) * 1.4f -> {
                             if (P.s(this, "gSwipeRight") == "page") {
-                                if (currentPage > 0) goToPage(currentPage - 1)
+                                if (currentPage > 0) {
+                                    val offset = if (pageDragging && ::pageContainer.isInitialized)
+                                        -pageContainer.width.toFloat() + pageDragDx else null
+                                    pageDragging = false; pageDragDx = 0f
+                                    goToPage(currentPage - 1, fromOffsetPx = offset)
+                                }
                             } else doGestureAction(P.s(this, "gSwipeRight"), "gSwipeRight")
                         }
                         abs(dx) < Ui.dp(this, 24) && abs(dy) < Ui.dp(this, 24) -> {
