@@ -429,6 +429,7 @@ class IconView(c: Context) : View(c) {
         val w = rect.width()
         when (shape) {
             "circle" -> path.addOval(rect, Path.Direction.CW)
+            "qin" -> path.addRoundRect(rect, w * 0.09f, w * 0.09f, Path.Direction.CW)
             "square" -> path.addRoundRect(rect, w * 0.16f, w * 0.16f, Path.Direction.CW)
             "teardrop" -> {
                 val r = w * 0.42f
