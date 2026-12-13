@@ -47,7 +47,7 @@ class SettingsActivity : PanelActivity() {
         scroll.background = Ui.panelBackground(this)
         column = LinearLayout(this)
         column.orientation = LinearLayout.VERTICAL
-        column.setPadding(Ui.dp(this, 16), statusBarHeight() + Ui.dp(this, 14),
+        column.setPadding(Ui.dp(this, 16), Ui.dp(this, 14),
             Ui.dp(this, 16), Ui.dp(this, 32))
         scroll.addView(column)
 
@@ -79,11 +79,6 @@ class SettingsActivity : PanelActivity() {
                 scroll.scrollTo(0, scrollY)
             }
         }
-    }
-
-    private fun statusBarHeight(): Int {
-        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (id > 0) resources.getDimensionPixelSize(id) else Ui.dp(this, 24)
     }
 
     // ----- row helpers -----
@@ -583,7 +578,28 @@ class SettingsActivity : PanelActivity() {
         }
     }
 
-    private fun buildQin() { section("qin", "Settings"); row("Wallpaper", "Choose your wallpaper") { try { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) } catch (e: Exception) { Ui.toast(this, "Wallpaper picker not available") } }; row("Hidden apps", "${Extras.spaceApps(this, "hidden").size} apps - double-tap home to open") { Extras.chooseSpaceApps(this, "hidden") { buildUi(keepScroll = true) } }; row("Extra panel apps", "${Extras.spaceApps(this, "extra").size} apps - swipe up to open") { Extras.chooseSpaceApps(this, "extra") { buildUi(keepScroll = true) } }; row("Check for updates", "Version ${Updater.currentVersionName(this)}") { Updater.check(this, true) }; row("About", "My Launcher - no ads, no tracking, no account") { } } private fun buildAbout() {
+    private fun buildQin() {
+        section("qin", "Settings")
+        if (!Apps.isDefaultLauncher(this)) {
+            row("Set as default launcher", "Choose My Launcher as your Android home app") {
+                Apps.requestDefaultLauncher(this)
+            }
+        }
+        row("Wallpaper", "Choose your wallpaper") {
+            try { startActivity(Intent(Intent.ACTION_SET_WALLPAPER)) }
+            catch (e: Exception) { Ui.toast(this, "Wallpaper picker not available") }
+        }
+        row("Hidden apps", "${Extras.spaceApps(this, "hidden").size} apps - double-tap home to open") {
+            Extras.chooseSpaceApps(this, "hidden") { buildUi(keepScroll = true) }
+        }
+        row("Extra panel apps", "${Extras.spaceApps(this, "extra").size} apps - swipe up to open") {
+            Extras.chooseSpaceApps(this, "extra") { buildUi(keepScroll = true) }
+        }
+        row("Check for updates", "Version ${Updater.currentVersionName(this)}") { Updater.check(this, true) }
+        column.addView(Ui.label(this, "My Launcher: no ads, no tracking, no account", 13f, Ui.subText(this)))
+    }
+
+    private fun buildAbout() {
         section("about", "About and updates")
         val isDefault = Apps.isDefaultLauncher(this)
         row("Default home app",
