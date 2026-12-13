@@ -72,8 +72,12 @@ class DrawerActivity : Activity() {
         refresh()
         if (intent.getBooleanExtra("focusSearch", false)) {
             searchBox.requestFocus()
-            window.setSoftInputMode(
-                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN)
+            searchBox.post {
+                if (searchBox.isFocused) {
+                    getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        ?.showSoftInput(searchBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
         }
     }
 
@@ -86,7 +90,7 @@ class DrawerActivity : Activity() {
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.background = Ui.panelBackground(this)
-        val topPad = statusBarHeight() + Ui.dp(this, 10)
+        val topPad = Ui.dp(this, 10)
         root.setPadding(Ui.dp(this, 14), topPad, Ui.dp(this, 14), Ui.dp(this, 10))
 
         val titleRow = LinearLayout(this)
@@ -108,6 +112,7 @@ class DrawerActivity : Activity() {
         root.addView(titleRow)
 
         searchBox = EditText(this)
+        searchBox.id = View.generateViewId()
         searchBox.hint = "Search apps"
         searchBox.setSingleLine(true)
         searchBox.textSize = 17f * Ui.textScale(this)
@@ -127,33 +132,6 @@ class DrawerActivity : Activity() {
         searchParams.setMargins(0, Ui.dp(this, 10), 0, Ui.dp(this, 10))
         root.addView(searchBox, searchParams)
 
-        val tabs = LinearLayout(this)
-        tabs.orientation = LinearLayout.HORIZONTAL
-        for ((key, label) in listOf("all" to "All")) { // 
-            //
-            val tab = Ui.label(this, label, 15f,
-                if (key == currentTab) Color.WHITE else Ui.text(this), bold = true)
-            tab.gravity = Gravity.CENTER
-            tab.isFocusable = true
-            tab.isClickable = true
-            tab.background = Ui.focusableBg(this,
-                if (key == currentTab) Ui.accent(this) else Ui.card(this), 20f)
-            tab.setPadding(Ui.dp(this, 16), Ui.dp(this, 8),
-                Ui.dp(this, 16), Ui.dp(this, 8))
-            tab.setOnClickListener {
-                currentTab = key
-                P.setS(this, "drawerTab", key)
-                buildUi()
-                refresh()
-            }
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.setMargins(0, 0, Ui.dp(this, 8), 0)
-            tabs.addView(tab, params)
-        }
-        root.addView(tabs)
-
         rowsHolder = LinearLayout(this)
         rowsHolder.orientation = LinearLayout.VERTICAL
         root.addView(rowsHolder)
@@ -167,11 +145,6 @@ class DrawerActivity : Activity() {
         root.addView(contentRow, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
-    }
-
-    private fun statusBarHeight(): Int {
-        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (id > 0) resources.getDimensionPixelSize(id) else Ui.dp(this, 24)
     }
 
     private fun buildLetterBar(): View {
@@ -203,7 +176,7 @@ class DrawerActivity : Activity() {
     }
 
     private fun visibleApps(): List<AppInfo> {
-        val hidden = P.hidden(this)
+        val hidden = P.hiddenFromLauncher(this)
         val all = Apps.load(this).filter { !hidden.contains(it.pkg) }
         return when (currentTab) {
             "frequent" -> {
@@ -253,7 +226,8 @@ class DrawerActivity : Activity() {
         }
         rows = newRows
         buildRows()
-        buildList()
+        if (adapter == null) buildList() else adapter?.notifyDataSetChanged()
+        listHolder.contentDescription = if (rows.isEmpty()) "No apps found" else null
     }
 
     private fun buildRows() {
@@ -331,6 +305,8 @@ class DrawerActivity : Activity() {
                 verticalSpacing = Ui.dp(this@DrawerActivity, 8)
             }
         }
+        view.id = View.generateViewId()
+        view.nextFocusUpId = searchBox.id
         view.adapter = newAdapter
         view.selector = Ui.focusableBg(this)
         view.isFastScrollEnabled = false
@@ -430,9 +406,10 @@ class DrawerActivity : Activity() {
         }
     }
 
-    private fun launchAndFinish(app: AppInfo) { Extras.checkAppLock(this, app.pkg) { Apps.launch(this, app.toItem()); finish() } } private fun unusedLaunch(app: AppInfo) {
-        Apps.launch(this, app.toItem())
-        finish()
+    private fun launchAndFinish(app: AppInfo) {
+        Extras.checkAppLock(this, app.pkg) {
+            if (Apps.launch(this, app.toItem())) finishWithAnimation()
+        }
     }
 
     private fun showAppMenu(app: AppInfo) {
@@ -442,12 +419,6 @@ class DrawerActivity : Activity() {
         if (false) options.add("Add to dock" to { addToDock(app.toItem()) })
         options.add("App info" to { Apps.openAppInfo(this, app.pkg) })
         options.add("Uninstall" to { Apps.uninstall(this, app.pkg) })
-        for (shortcut in Apps.shortcuts(this, app.pkg).take(0)) {
-            val label = shortcut.shortLabel?.toString() ?: "Shortcut"
-            options.add("Shortcut: $label" to {
-                Apps.startShortcut(this, shortcut); finish()
-            })
-        }
         if (false) options.add("Rename" to {
             Ui.input(this, "Rename", "New name",
                 Apps.displayLabel(this, app.toItem())) { name ->
